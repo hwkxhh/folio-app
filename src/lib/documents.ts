@@ -87,7 +87,8 @@ export async function renameDocument(db: Db, userId: string, id: string, input: 
  * is inside the UPDATE, so two saves arriving together cannot both win.
  */
 export async function saveContent(db: Db, userId: string, id: string, input: unknown, baseVersion: unknown) {
-  if (!Number.isInteger(baseVersion)) throw new AppError(400, "invalid_version", "The document version is missing.");
+  const valid = Number.isInteger(baseVersion) && Number(baseVersion) > 0 && Number(baseVersion) < 2 ** 31;
+  if (!valid) throw new AppError(400, "invalid_version", "The document version is missing.");
   const content: JSONContent = parseContent(input);
   await requireRole(db, userId, id, "editor");
 

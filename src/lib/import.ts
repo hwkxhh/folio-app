@@ -4,6 +4,13 @@ import { markdownToDoc, textToDoc } from "./markdown";
 
 export const MAX_UPLOAD_BYTES = 500_000;
 
+/** Windows Notepad can save "Unicode" files, which are UTF-16 and start with a two-byte mark. */
+function encodingOf(bytes: Uint8Array) {
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return "utf-16le";
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return "utf-16be";
+  return "utf-8";
+}
+
 export function importFile(name: string, bytes: Uint8Array) {
   const extension = name.toLowerCase().match(/\.([a-z0-9]+)$/)?.[1];
   if (extension !== "txt" && extension !== "md") {
@@ -15,7 +22,7 @@ export function importFile(name: string, bytes: Uint8Array) {
 
   let text: string;
   try {
-    text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    text = new TextDecoder(encodingOf(bytes), { fatal: true }).decode(bytes);
   } catch {
     throw new AppError(415, "not_text", "That file isn't readable text. Save it as UTF-8 and try again.");
   }
@@ -26,6 +33,16 @@ export function importFile(name: string, bytes: Uint8Array) {
   const title = name.replace(/\.[^.]+$/, "").replace(/[\s_-]+/g, " ").trim().slice(0, MAX_TITLE_CHARS);
   return {
     title: title || "Imported document",
-    content: parseContent(extension === "md" ? markdownToDoc(text) : textToDoc(text)),
+    content: parseContent(extension === "md" ? readMarkdown(text) : textToDoc(text)),
   };
+}
+
+function readMarkdown(text: string) {
+  try {
+    return markdownToDoc(text);
+  } catch (error) {
+    // Thousands of nested quotes or lists exhaust the stack. No real document does that.
+    if (error instanceof RangeError) throw new AppError(400, "too_nested", "That file has too many levels inside each other.");
+    throw error;
+  }
 }

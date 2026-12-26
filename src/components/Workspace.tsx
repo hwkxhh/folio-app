@@ -9,6 +9,7 @@ import { extensions, MAX_TITLE_CHARS } from "@/lib/content";
 import type { FullDocument, User } from "@/lib/types";
 import { AccountMenu } from "./AccountMenu";
 import { AskPanel } from "./AskPanel";
+import { ExportMenu } from "./ExportMenu";
 import { messageOf, send } from "./request";
 import { ShareDialog } from "./ShareDialog";
 import { ThemeToggle } from "./ThemeToggle";
@@ -73,10 +74,11 @@ export function Workspace({ user, users, document: doc, aiLabel }: { user: User;
         <span className={`status ${state.kind}`} role="status">{canEdit ? STATUS[state.kind] : "View only"}</span>
         <div className="topbar-end">
           {aiLabel && (
-            <button className="button" aria-pressed={panel === "ask"} onClick={() => setPanel(panel === "ask" ? null : "ask")}>
+            <button className="button" aria-label="Ask" aria-pressed={panel === "ask"} onClick={() => setPanel(panel === "ask" ? null : "ask")}>
               <Sparkles size={17} /><span className="label">Ask</span>
             </button>
           )}
+          <ExportMenu id={doc.id} saveNow={saveNow} onError={setError} />
           {doc.role === "owner" ? (
             <button className="button primary" onClick={() => setPanel("share")}>
               <UserPlus size={17} /><span className="label">Share{sharedWith ? ` (${sharedWith})` : ""}</span>

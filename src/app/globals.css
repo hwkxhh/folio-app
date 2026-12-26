@@ -211,6 +211,8 @@ input.title:hover { border-color: var(--field); }
   .topbar { flex-wrap: wrap; gap: 4px 8px; padding: 8px 10px; }
   .workspace .topbar-end { flex-basis: 100%; }
   .workspace .title { flex: 1 1 0; }
+  .workspace .button:not(.primary) > .label { display: none; }
+  .workspace .menu { position: fixed; right: 10px; top: auto; margin-top: 8px; }
   .workspace .topbar-end > .icon-button { margin-left: auto; }
   .toolbar { padding: 4px 8px; }
   .library { padding-top: 28px; }
@@ -223,5 +225,22 @@ input.title:hover { border-color: var(--field); }
   .prose { padding: 28px 20px 60px; border-radius: 0; box-shadow: none; min-height: calc(100dvh - 160px); }
   .prose h1 { font-size: 29px; }
   .ask { position: fixed; z-index: 10; inset: auto 0 0; width: auto; max-height: 72dvh; border: 0; border-top: 1px solid var(--line); border-radius: 16px 16px 0 0; box-shadow: var(--shadow); }
+}
+/* Printing is also how "PDF" export works: only the page itself, always in light colours. */
+@media print {
+  @page { margin: 20mm; }
+  :root, [data-theme="dark"] {
+    color-scheme: light; --desk: #fff; --surface: #f1f4f2; --sheet: #fff; --ink: #1a2421; --muted: #56635e;
+    --line: #b9c3bd; --hover: #eef2f0; --accent: #1d5c49; --accent-soft: #e3eee9;
+  }
+  .topbar, .toolbar, .notice, .error, .ask { display: none; }
+  .workspace, .desk { display: block; height: auto; }
+  .sheet { overflow: visible; padding: 0; }
+  .prose { max-width: none; min-height: 0; padding: 0; box-shadow: none; font-size: 12pt; }
+  .prose table { font-size: 10.5pt; }
+  .prose .tableWrapper { overflow: visible; }
+  .prose h1, .prose h2, .prose h3 { break-after: avoid; }
+  .prose tr, .prose blockquote { break-inside: avoid; }
+  .prose * { print-color-adjust: exact; }
 }
 @media (prefers-reduced-motion: reduce) { .thinking { animation: none; } }

@@ -26,6 +26,7 @@ Postgres            Neon in production, embedded PGlite locally
 | Version check instead of live collaboration | Prevents silent data loss in a fraction of the time | Two people can't type in the same document together |
 | Documents stored as JSON | Keeps formatting exactly and can be validated | Not directly searchable as text |
 | Seeded accounts with a signed cookie | Reviewers can test sharing in seconds | Not real authentication: anyone can choose any account |
+| PDF through the browser's print window | Good output with no extra service or large library | One extra step for the user |
 | Postgres rather than SQLite | Vercel's disk is temporary | Production needs a database URL |
 
 ## AI safety

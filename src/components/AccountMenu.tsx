@@ -1,28 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import type { User } from "@/lib/types";
 import { Avatar } from "./Avatar";
 import { messageOf, send } from "./request";
+import { useMenu } from "./useMenu";
 
 /** Switching accounts is one click because trying out sharing depends on it. */
 export function AccountMenu({ user, users, beforeSwitch }: { user: User; users: User[]; beforeSwitch?: () => Promise<boolean> }) {
-  const [open, setOpen] = useState(false);
+  const { open, setOpen, box } = useMenu();
   const [error, setError] = useState("");
-  const box = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const close = (event: Event) => {
-      if (event instanceof KeyboardEvent ? event.key === "Escape" : !box.current?.contains(event.target as Node)) setOpen(false);
-    };
-    document.addEventListener("pointerdown", close);
-    document.addEventListener("keydown", close);
-    return () => {
-      document.removeEventListener("pointerdown", close);
-      document.removeEventListener("keydown", close);
-    };
-  }, [open]);
 
   async function change(userId: string | null) {
     setError("");

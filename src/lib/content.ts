@@ -3,7 +3,8 @@ import { TableKit } from "@tiptap/extension-table";
 import StarterKit from "@tiptap/starter-kit";
 import { AppError } from "./errors";
 
-export const MAX_CONTENT_CHARS = 1_000_000;
+export const MAX_CONTENT_BYTES = 3_500_000; // Vercel refuses requests above 4.5 MB
+const MAX_DEPTH = 100;
 export const MAX_TITLE_CHARS = 120;
 export const EMPTY_DOC: JSONContent = { type: "doc", content: [{ type: "paragraph" }] };
 
@@ -19,17 +20,27 @@ export const extensions = [
   TableKit.configure({ table: { resizable: false, renderWrapper: true } }),
 ];
 
-const schema = getSchema(extensions);
+export const schema = getSchema(extensions);
+
+/** Postgres can't store NUL or half of an emoji, so show the standard "unknown character" sign instead. */
+const storable = (text: string) => text.replaceAll("\0", "\uFFFD").toWellFormed();
+
+function depth(node: JSONContent): number {
+  return 1 + Math.max(0, ...(node.content ?? []).map(depth));
+}
 
 /** Rejects anything the editor could not have produced. Never trust the browser's JSON. */
 export function parseContent(input: unknown): JSONContent {
   const invalid = () => new AppError(400, "invalid_content", "The document content isn't valid.");
   if (!input || typeof input !== "object") throw invalid();
-  if (JSON.stringify(input).length > MAX_CONTENT_CHARS) {
-    throw new AppError(413, "too_large", "This document is too large to save.");
-  }
   try {
-    const node = schema.nodeFromJSON(input);
+    const text = JSON.stringify(input);
+    if (new TextEncoder().encode(text).length > MAX_CONTENT_BYTES) {
+      throw new AppError(413, "too_large", "This document is too large to save.");
+    }
+    const clean = JSON.parse(text, (_, value) => (typeof value === "string" ? storable(value) : value));
+    if (depth(clean) > MAX_DEPTH) throw new AppError(400, "too_nested", "This document has too many levels inside each other.");
+    const node = schema.nodeFromJSON(clean);
     node.check();
     if (node.type.name !== "doc") throw invalid();
     node.descendants((child) => {
@@ -38,13 +49,13 @@ export function parseContent(input: unknown): JSONContent {
       }
     });
     return node.toJSON() as JSONContent;
-  } catch {
-    throw invalid();
+  } catch (error) {
+    throw error instanceof AppError ? error : invalid(); // also covers nesting deep enough to exhaust the stack
   }
 }
 
 export function parseTitle(input: unknown): string {
-  const title = typeof input === "string" ? input.trim().replace(/\s+/g, " ") : "";
+  const title = typeof input === "string" ? storable(input).trim().replace(/\s+/g, " ") : "";
   if (!title) throw new AppError(400, "invalid_title", "Give the document a title.");
   if (title.length > MAX_TITLE_CHARS) {
     throw new AppError(400, "invalid_title", `Keep the title under ${MAX_TITLE_CHARS} characters.`);
@@ -63,7 +74,7 @@ export function toPlainText(content: JSONContent): string {
       return false;
     }
     if (!node.isTextblock) return true;
-    lines.push(node.textBetween(0, node.content.size, "\n", " "));
+    lines.push(node.textBetween(0, node.content.size, "\n", "\n"));
     return false;
   });
   return lines.filter((line) => line.trim()).join("\n").trim();

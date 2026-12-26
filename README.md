@@ -18,7 +18,7 @@ Open http://localhost:3000. Documents are stored in an embedded Postgres in `.da
 
 | Command | What it does |
 |---|---|
-| `npm test` | Unit and database tests |
+| `npm test` | Unit and database tests (see `TESTING.md`) |
 | `npm run typecheck` | TypeScript check |
 | `npm run smoke -- <url>` | Checks sign-in, saving, sharing and import on a running copy |
 
@@ -30,7 +30,11 @@ Open http://localhost:3000. Documents are stored in an embedded Postgres in `.da
 
 ## Supported files
 
-Import accepts **.txt** and **.md** files in UTF-8, up to 500 KB. Each becomes a new document. Headings, lists, links and tables are kept, images become their description, and HTML stays as visible text.
+Import accepts **.txt** and **.md** files in UTF-8, up to 500 KB. Each becomes a new document. Headings, lists, links and tables are kept. Task boxes become ☑ or ☐, images become their description, and HTML stays as visible text (except `<br>` and `<u>`).
+
+## Export
+
+Anyone who can read a document can export it as **Word (.docx)** or **Markdown (.md)**. **PDF** uses the browser's print window, so choose "Save as PDF" there.
 
 ## Ask this document (optional)
 

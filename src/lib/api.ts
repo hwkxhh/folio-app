@@ -21,7 +21,8 @@ export function route(run: (context: { user: User; db: Db; id: string; request: 
       const user = await currentUser();
       if (!user) throw new AppError(401, "signed_out", "Your session ended. Sign in again.");
       const id = (await context.params)?.id ?? "";
-      return Response.json((await run({ user, db: await getDb(), id, request })) ?? { ok: true });
+      const result = await run({ user, db: await getDb(), id, request });
+      return result instanceof Response ? result : Response.json(result ?? { ok: true });
     } catch (error) {
       return errorResponse(error);
     }

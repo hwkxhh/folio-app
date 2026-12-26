@@ -11,11 +11,12 @@ async function signIn(userId) {
   const response = await fetch(`${base}/api/session`, { method: "POST", body: JSON.stringify({ userId }) });
   const cookie = response.headers.get("set-cookie")?.split(";")[0] ?? "";
   if (!response.ok || !cookie) throw new Error(`Could not sign in as ${userId}: ${response.status} ${await response.text()}`);
-  return async (method, path, body) => {
+  const call = async (method, path, body) => {
     const form = body instanceof FormData;
     const result = await fetch(base + path, { method, headers: { cookie }, body: form ? body : body && JSON.stringify(body) });
     return { status: result.status, body: await result.json().catch(() => null) };
   };
+  return Object.assign(call, { cookie });
 }
 
 const text = (value) => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: value, marks: [{ type: "bold" }] }] }] });
@@ -54,6 +55,9 @@ try {
   created.push(imported.body.id);
   const importedDoc = await asha("GET", `/api/documents/${imported.body.id}`);
   check("Markdown import keeps structure", importedDoc.body.content?.content?.[0]?.type === "heading");
+  const word = await fetch(`${base}/api/documents/${doc.id}/export?format=docx`, { headers: { cookie: chloe.cookie } });
+  check("a viewer can export to Word", word.status === 200 && (await word.text()).startsWith("PK"), word.status);
+  check("an outsider can't export", (await ben("GET", `${url}/export?format=md`)).status === 404);
   check("a PDF is refused", (await upload("file.pdf", "x")).status === 415);
 } finally {
   for (const id of created.filter(Boolean)) await asha("DELETE", `/api/documents/${id}`);

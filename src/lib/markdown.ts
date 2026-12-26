@@ -1,4 +1,5 @@
 import type { JSONContent } from "@tiptap/core";
+import { decodeHTML } from "entities";
 import { marked, type Token, type Tokens } from "marked";
 import { isSafeLink } from "./content";
 
@@ -9,7 +10,12 @@ type Mark = NonNullable<JSONContent["marks"]>[number];
  * the way, so tags inside an uploaded file stay as visible text and cannot run.
  */
 export function markdownToDoc(source: string): JSONContent {
-  const content = blocks(marked.lexer(source));
+  // Settings that some tools put above the text ("front matter"). Keep them, but not as a heading.
+  const settings = source.match(/^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/);
+  const content = [
+    ...(settings?.[1].trim() ? [{ type: "codeBlock", content: [{ type: "text", text: settings[1] }] }] : []),
+    ...blocks(marked.lexer(settings ? source.slice(settings[0].length) : source)),
+  ];
   return { type: "doc", content: content.length ? content : [{ type: "paragraph" }] };
 }
 
@@ -55,7 +61,13 @@ function blocks(tokens: Token[]): JSONContent[] {
       case "table":
         return [table(token as Tokens.Table)];
       default: {
-        const tokens = "tokens" in token ? token.tokens : undefined;
+        let tokens = "tokens" in token ? token.tokens : undefined;
+        // Markdown joins neighbouring lines, which ruins a block such as "Donor: X" above "Date: Y".
+        const lines = token.type === "paragraph" ? token.text.split("\n") : [];
+        const joined = lines.length > 1 && !tokens?.some((child: Token) => child.type === "br");
+        if (joined && lines.every((line: string) => /^[^\s:][^:]{0,40}:\s/.test(line))) {
+          tokens = marked.lexer(lines.map((line: string) => line.trim()).join("  \n")).flatMap((t) => ("tokens" in t && t.tokens) || []);
+        }
         const content = tokens ? inline(tokens) : withBreaks(token.raw.trim(), []);
         return content.length ? [paragraph(content)] : [];
       }
@@ -76,6 +88,7 @@ function list(token: Tokens.List): JSONContent {
     const content = blocks(item.tokens.filter((child) => child.type !== "checkbox"));
     // The editor requires a list item to begin with a paragraph.
     if (content[0]?.type !== "paragraph") content.unshift(paragraph([]));
+    if (item.task) content[0].content = [{ type: "text", text: item.checked ? "\u2611 " : "\u2610 " }, ...(content[0].content ?? [])];
     return { type: "listItem", content };
   });
   return token.ordered
@@ -87,7 +100,14 @@ function inline(tokens: Token[], marks: Mark[] = []): JSONContent[] {
   const add = (token: Token, mark: Mark) =>
     inline(("tokens" in token && token.tokens) || [], marks.some((m) => m.type === mark.type) ? marks : [...marks, mark]);
 
+  const outer = marks;
   return tokens.flatMap((token): JSONContent[] => {
+    // The two HTML tags we understand: Markdown has no other way to write them.
+    if (token.type === "html" && /^<br\s*\/?>$/i.test(token.raw)) return [{ type: "hardBreak" }];
+    if (token.type === "html" && /^<\/?u>$/i.test(token.raw)) {
+      marks = token.raw[1] === "/" ? outer : [...outer, { type: "underline" }];
+      return [];
+    }
     switch (token.type) {
       case "strong":
         return add(token, { type: "bold" });
@@ -107,7 +127,7 @@ function inline(tokens: Token[], marks: Mark[] = []): JSONContent[] {
         return [];
       case "text":
         if ("tokens" in token && token.tokens) return inline(token.tokens, marks);
-        return withBreaks(token.text.replace(/\n/g, " "), marks);
+        return withBreaks(decodeHTML(token.text).replace(/\n/g, " "), marks);
       default: // "escape" has its character in text; "html" is kept exactly as written
         return withBreaks(token.type === "html" ? token.raw : ("text" in token ? token.text : token.raw), marks);
     }

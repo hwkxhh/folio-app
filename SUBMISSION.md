@@ -7,6 +7,7 @@
 | Source code | this folder (`src`, `tests`, `scripts`) |
 | Setup instructions | `README.md` |
 | Architecture note | `ARCHITECTURE.md` |
+| Testing record | `TESTING.md` |
 | AI workflow note | `AI_WORKFLOW.md` |
 | Files to try importing | `samples` |
 | Screenshots | `screenshots` |
@@ -18,6 +19,7 @@
 - Create, rename, edit, autosave, reopen and delete documents
 - Bold, italic, underline, strikethrough, three heading sizes, lists, quotes and tables
 - Import .txt and .md files as new documents
+- Export to Word, Markdown and PDF (PDF uses the print window)
 - Owner, editor and viewer roles, checked on the server
 - A warning instead of an overwrite when two people edit
 - Light and dark themes, and a phone layout

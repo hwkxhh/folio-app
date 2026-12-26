@@ -20,10 +20,11 @@
 - Live collaboration, comments and version history were rejected to protect the core.
 - An AI that edits documents was rejected, because imported text could then control it.
 - Testing by hand with a real grant budget showed that the AI-written import flattened tables and left `**` around bold cells. The importer now creates real tables, with a test for this case.
+- Difficult test files, written with Claude, then exposed more faults in the AI-written code. They included inputs that crashed the server. `TESTING.md` lists each one and its fix.
 
 ## How it was checked
 
-- 23 automated tests, mostly on permissions, stale saves, imports and AI limits
+- 36 automated tests on permissions, stale saves, imports, exports and AI limits
 - A smoke test over HTTP that also runs against the live site
 - An automated browser run of the main flow, with a stand-in for the AI model
 - TODO: what you tested by hand, including the real AI model, and what you found
