@@ -48,7 +48,8 @@ Live cursors, colours for who edited what, suggestions, comments, version histor
 
 ## Next 2 to 4 hours
 
-1. Real sign-in, and sharing by email address
-2. Version history, which the version number already prepares for
-3. Automatic page splitting, then page numbers
-4. Browser tests in CI
+1. Full styling of Word files through import and export
+2. Real sign-in, and sharing by email address
+3. Version history, which the version number already prepares for
+4. Automatic page splitting, then page numbers
+5. Browser tests in CI

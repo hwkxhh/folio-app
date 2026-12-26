@@ -46,13 +46,28 @@ export function Sidebar({ currentId, title, onClose }: { currentId: string; titl
   return (
     <nav className="sidebar" aria-label="Your documents">
       <div className="dialog-head">
-        <button className="button" onClick={create}><Plus size={17} />New document</button>
-        <button className="icon-button" onClick={onClose} aria-label="Close document list"><X size={18} /></button>
+        <button className="button" onClick={create}>
+          <Plus size={17} />
+          New document
+        </button>
+        <button className="icon-button" onClick={onClose} aria-label="Close document list">
+          <X size={18} />
+        </button>
       </div>
       {error && <p className="error">{error}</p>}
       {!documents && !error && <p className="muted small">Loading…</p>}
-      {documents && group("Owned by you", documents.filter((doc) => doc.role === "owner"), false)}
-      {documents && group("Shared with you", documents.filter((doc) => doc.role !== "owner"), true)}
+      {documents &&
+        group(
+          "Owned by you",
+          documents.filter((doc) => doc.role === "owner"),
+          false,
+        )}
+      {documents &&
+        group(
+          "Shared with you",
+          documents.filter((doc) => doc.role !== "owner"),
+          true,
+        )}
     </nav>
   );
 }

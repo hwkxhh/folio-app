@@ -25,18 +25,31 @@ describe("export", () => {
 
   it("keeps underline, and symbols that only look like Markdown", () => {
     const content = doc(
-      { type: "paragraph", content: [{ type: "text", text: "under", marks: [{ type: "underline" }] }, { type: "text", text: " **x** <b> &copy; 1 < 2" }] },
+      {
+        type: "paragraph",
+        content: [
+          { type: "text", text: "under", marks: [{ type: "underline" }] },
+          { type: "text", text: " **x** <b> &copy; 1 < 2" },
+        ],
+      },
       { type: "paragraph", content: [{ type: "text", text: "- not a list | # not a heading" }] },
     );
     expect(reimport(toMarkdown(content))).toEqual(content);
   });
 
   it("keeps page breaks in Markdown, and page breaks and fonts in Word", async () => {
-    const line = (text: string, marks?: object[]) => ({ type: "paragraph", content: [{ type: "text", text, ...(marks ? { marks } : {}) }] });
+    const line = (text: string, marks?: object[]) => ({
+      type: "paragraph",
+      content: [{ type: "text", text, ...(marks ? { marks } : {}) }],
+    });
     const content = doc(line("one"), { type: "pageBreak" }, line("two"));
     expect(reimport(toMarkdown(content))).toEqual(content);
 
-    const styled = doc(line("one", [{ type: "textStyle", attrs: { font: "Georgia", size: 20 } }]), { type: "pageBreak" }, line("two"));
+    const styled = doc(
+      line("one", [{ type: "textStyle", attrs: { font: "Georgia", size: 20 } }]),
+      { type: "pageBreak" },
+      line("two"),
+    );
     const xml = await (await JSZip.loadAsync(await toWord("x", styled))).file("word/document.xml")!.async("string");
     expect(xml).toContain('w:ascii="Georgia"');
     expect(xml).toContain('<w:sz w:val="40"/>');

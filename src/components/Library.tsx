@@ -69,13 +69,17 @@ export function Library({ user, users, documents }: { user: User; users: User[];
           <h1>Documents</h1>
           <div className="library-actions">
             <button className="button" onClick={() => picker.current?.click()} disabled={!!busy}>
-              <Upload size={17} />{busy === "import" ? "Importing…" : "Import file"}
+              <Upload size={17} />
+              {busy === "import" ? "Importing…" : "Import file"}
             </button>
             <button className="button primary" onClick={create} disabled={!!busy}>
-              <Plus size={17} />{busy === "create" ? "Creating…" : "New document"}
+              <Plus size={17} />
+              {busy === "create" ? "Creating…" : "New document"}
             </button>
           </div>
-          <p className="muted small">Import a .docx or .pdf file (up to 4 MB), or .md or .txt (up to 500 KB), as a new document.</p>
+          <p className="muted small">
+            Import a .docx or .pdf file (up to 4 MB), or .md or .txt (up to 500 KB), as a new document.
+          </p>
           <input
             ref={picker}
             type="file"
@@ -89,28 +93,44 @@ export function Library({ user, users, documents }: { user: User; users: User[];
             }}
           />
         </div>
-        {error && <p className="error" role="alert">{error}</p>}
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
 
         <section aria-labelledby="owned">
-          <h2 id="owned">Owned by you <span className="count">{owned.length}</span></h2>
+          <h2 id="owned">
+            Owned by you <span className="count">{owned.length}</span>
+          </h2>
           {owned.length ? (
             <ul className="doc-list">
               {owned.map((doc) => (
                 <Row key={doc.id} doc={doc} user={user}>
                   <span className="tag">{doc.sharedWith ? `Shared with ${doc.sharedWith}` : "Private"}</span>
-                  <button className="icon-button" onClick={() => remove(doc)} disabled={!!busy} aria-label={`Delete ${doc.title}`} title="Delete">
+                  <button
+                    className="icon-button"
+                    onClick={() => remove(doc)}
+                    disabled={!!busy}
+                    aria-label={`Delete ${doc.title}`}
+                    title="Delete"
+                  >
                     <Trash2 size={17} />
                   </button>
                 </Row>
               ))}
             </ul>
           ) : (
-            <p className="empty">You haven&rsquo;t written anything yet. Start a new document, or import a file you already have.</p>
+            <p className="empty">
+              You haven&rsquo;t written anything yet. Start a new document, or import a file you already have.
+            </p>
           )}
         </section>
 
         <section aria-labelledby="shared">
-          <h2 id="shared">Shared with you <span className="count">{shared.length}</span></h2>
+          <h2 id="shared">
+            Shared with you <span className="count">{shared.length}</span>
+          </h2>
           {shared.length ? (
             <ul className="doc-list shared">
               {shared.map((doc) => (
@@ -150,9 +170,16 @@ function When({ iso }: { iso: string }) {
   useEffect(() => {
     const minutes = Math.round((Date.now() - Date.parse(iso)) / 60_000);
     setText(
-      minutes < 1 ? "just now"
-        : minutes < 60 ? `${minutes} min ago`
-        : new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }),
+      minutes < 1
+        ? "just now"
+        : minutes < 60
+          ? `${minutes} min ago`
+          : new Date(iso).toLocaleString(undefined, {
+              day: "numeric",
+              month: "short",
+              hour: "numeric",
+              minute: "2-digit",
+            }),
     );
   }, [iso]);
   return <time dateTime={iso}>{text}</time>;

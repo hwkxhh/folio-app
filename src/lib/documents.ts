@@ -28,7 +28,8 @@ const SUMMARY = `
   JOIN users u ON u.id = d.updated_by
   LEFT JOIN shares s ON s.document_id = d.id AND s.user_id = $1::text`;
 
-async function requireRole(db: Db, userId: string, id: string, needed: Role): Promise<Role> {
+/** Stops the request unless this user has at least the needed role. */
+async function requireRole(db: Db, userId: string, id: string, needed: Role): Promise<void> {
   if (!UUID.test(id)) throw notFound();
   const [row] = await db.query<{ role: Role | null }>(
     `SELECT ${ROLE} AS role
@@ -44,7 +45,6 @@ async function requireRole(db: Db, userId: string, id: string, needed: Role): Pr
       needed === "owner" ? "Only the owner can do that." : "You can view this document but not edit it.",
     );
   }
-  return row.role;
 }
 
 export const listUsers = (db: Db) => db.query<User>("SELECT id, name, email FROM users ORDER BY name");
@@ -56,7 +56,10 @@ export async function findUser(db: Db, id: string): Promise<User | null> {
 
 /** Owned and shared by name. Documents open to anyone with the link are not listed. */
 export const listDocuments = (db: Db, userId: string) =>
-  db.query<DocumentSummary>(`SELECT ${SUMMARY} WHERE d.owner_id = $1 OR s.user_id IS NOT NULL ORDER BY d.updated_at DESC`, [userId]);
+  db.query<DocumentSummary>(
+    `SELECT ${SUMMARY} WHERE d.owner_id = $1 OR s.user_id IS NOT NULL ORDER BY d.updated_at DESC`,
+    [userId],
+  );
 
 export async function getDocument(db: Db, userId: string | null, id: string): Promise<FullDocument> {
   if (!UUID.test(id)) throw notFound();
@@ -85,7 +88,11 @@ export async function createDocument(
 export async function renameDocument(db: Db, userId: string, id: string, input: unknown) {
   const title = parseTitle(input);
   await requireRole(db, userId, id, "editor");
-  await db.query("UPDATE documents SET title = $2, updated_by = $3, updated_at = now() WHERE id = $1", [id, title, userId]);
+  await db.query("UPDATE documents SET title = $2, updated_by = $3, updated_at = now() WHERE id = $1", [
+    id,
+    title,
+    userId,
+  ]);
   return { title };
 }
 

@@ -15,7 +15,13 @@ function encodingOf(bytes: Uint8Array) {
 const extensionOf = (name: string) => name.toLowerCase().match(/\.([a-z0-9]+)$/)?.[1];
 
 function titleFrom(name: string) {
-  return name.replace(/\.[^.]+$/, "").replace(/[\s_-]+/g, " ").trim().slice(0, MAX_TITLE_CHARS) || "Imported document";
+  return (
+    name
+      .replace(/\.[^.]+$/, "")
+      .replace(/[\s_-]+/g, " ")
+      .trim()
+      .slice(0, MAX_TITLE_CHARS) || "Imported document"
+  );
 }
 
 /** Any file the app accepts. The Word and PDF readers are large, so they load only when needed. */
@@ -61,7 +67,8 @@ function readMarkdown(text: string) {
     return markdownToDoc(text);
   } catch (error) {
     // Thousands of nested quotes or lists exhaust the stack. No real document does that.
-    if (error instanceof RangeError) throw new AppError(400, "too_nested", "That file has too many levels inside each other.");
+    if (error instanceof RangeError)
+      throw new AppError(400, "too_nested", "That file has too many levels inside each other.");
     throw error;
   }
 }

@@ -33,7 +33,10 @@ export function useAutosave(id: string, initialVersion: number) {
         pending.current = null;
         setState({ kind: "saving" });
         try {
-          const saved = await send<{ version: number }>(`/api/documents/${id}`, "PATCH", { content, baseVersion: version.current });
+          const saved = await send<{ version: number }>(`/api/documents/${id}`, "PATCH", {
+            content,
+            baseVersion: version.current,
+          });
           version.current = saved.version;
         } catch (error) {
           pending.current ??= content; // keep the text unless something newer was typed meanwhile

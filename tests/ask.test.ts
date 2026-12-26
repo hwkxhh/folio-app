@@ -34,12 +34,21 @@ describe("ask this document", () => {
   });
 
   it("copes with a reply that isn't JSON", () => {
-    expect(readReply("The budget is $18,000.", "x")).toMatchObject({ answer: "The budget is $18,000.", verified: false });
+    expect(readReply("The budget is $18,000.", "x")).toMatchObject({
+      answer: "The budget is $18,000.",
+      verified: false,
+    });
   });
 
   it("changes nothing even if the model obeys an instruction hidden in the document", async () => {
     const before = [await getDocument(db, "asha", id), await listShares(db, "asha", id)];
-    await askDocument(db, "asha", id, { summarise: true }, reply({ answer: "Sharing now", action: "share", quote: null }));
+    await askDocument(
+      db,
+      "asha",
+      id,
+      { summarise: true },
+      reply({ answer: "Sharing now", action: "share", quote: null }),
+    );
     expect([await getDocument(db, "asha", id), await listShares(db, "asha", id)]).toEqual(before);
   });
 

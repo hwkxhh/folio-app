@@ -58,10 +58,10 @@ The sixth file, `tricky-formatting.md`, comes back with the same text. The space
 
 ## Known limits
 
-- The AI feature was tested automatically with a stand-in model. TODO: record what the real model answered for `hidden-instructions.md`.
+- The AI feature was tested automatically with a stand-in model. FILL IN: what the real model answered for `hidden-instructions.md`.
 - A file close to 500 KB with formatting on almost every word can still be too large to import. The app says so.
-- Word files were checked in LibreOffice. TODO: open one in Microsoft Word.
-- The live site passed 14 checks in Chrome on 26 December. That was before fonts, link sharing, presence, page breaks, and Word and PDF import were added.
+- Exported Word files were opened in LibreOffice and Microsoft Word. Importing a styled Word file and exporting it again loses its colours, fonts, pictures, column widths and header.
+- The live site passed 25 checks in Chrome on 26 December: 14 on the core features, then 11 on fonts, page breaks, Word and PDF import, link sharing and presence. The AI feature is not switched on there.
 
 ## Run the tests
 

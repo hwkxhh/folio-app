@@ -8,7 +8,9 @@ export const PUT = route(async ({ db, user, id, request }) => {
   return shareDocument(db, user.id, id, body.userId, body.role);
 });
 
-export const PATCH = route(async ({ db, user, id, request }) => setLinkRole(db, user.id, id, (await readJson(request)).linkRole));
+export const PATCH = route(async ({ db, user, id, request }) =>
+  setLinkRole(db, user.id, id, (await readJson(request)).linkRole),
+);
 
 export const DELETE = route(({ db, user, id, request }) =>
   unshareDocument(db, user.id, id, new URL(request.url).searchParams.get("userId") ?? ""),

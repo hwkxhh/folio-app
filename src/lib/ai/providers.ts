@@ -42,11 +42,16 @@ function http(baseUrl: string, apiKey: string, model: string): AiProvider {
       }
       if (!response.ok) {
         console.error("AI service error", response.status, (await response.text()).slice(0, 500));
-        throw unavailable(response.status === 429 ? "The AI service is busy. Try again in a minute." : "The AI service returned an error.");
+        throw unavailable(
+          response.status === 429
+            ? "The AI service is busy. Try again in a minute."
+            : "The AI service returned an error.",
+        );
       }
       const body = await response.json().catch(() => null);
       const text = body?.choices?.[0]?.message?.content;
-      if (typeof text !== "string" || !text.trim()) throw unavailable("The AI service sent an empty answer. Try again.");
+      if (typeof text !== "string" || !text.trim())
+        throw unavailable("The AI service sent an empty answer. Try again.");
       return text;
     },
   };

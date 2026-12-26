@@ -10,7 +10,9 @@ const COOKIE = "folio_session";
 function sign(userId: string) {
   const secret = process.env.SESSION_SECRET;
   if (!secret && process.env.VERCEL) throw new Error("SESSION_SECRET is not set.");
-  return createHmac("sha256", secret || "local-development-only").update(userId).digest("base64url");
+  return createHmac("sha256", secret || "local-development-only")
+    .update(userId)
+    .digest("base64url");
 }
 
 export async function signIn(userId: unknown) {

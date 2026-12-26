@@ -9,7 +9,10 @@ export function errorResponse(error: unknown) {
     return Response.json({ error: error.code, message: error.message, ...error.details }, { status: error.status });
   }
   console.error(error); // details stay in the server log
-  return Response.json({ error: "server_error", message: "Something went wrong on our side. Try again." }, { status: 500 });
+  return Response.json(
+    { error: "server_error", message: "Something went wrong on our side. Try again." },
+    { status: 500 },
+  );
 }
 
 type Params = { params: Promise<{ id?: string }> };

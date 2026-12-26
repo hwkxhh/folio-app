@@ -3,7 +3,7 @@
 | Item | Where |
 |---|---|
 | Live site | https://folio-app-docs.vercel.app |
-| Walkthrough video | TODO, also in `VIDEO.txt` |
+| Walkthrough video | FILL IN: video link (also in `VIDEO.txt`) |
 | Source code | this folder (`src`, `tests`, `scripts`) |
 | Setup instructions | `README.md` |
 | Architecture note | `ARCHITECTURE.md` |
@@ -27,16 +27,19 @@
 - A sidebar with the account's other documents
 - A warning instead of an overwrite when two people edit
 - Light and dark themes, and a phone layout
-- Ask this document: TODO confirm it works on the live site, or say it is local only
+- Ask this document: works when the app runs locally. It is switched off on the live site, which has no AI key. The video shows it.
 
 ## Incomplete or simplified
 
 - Accounts are simulated, so anyone can choose any of them.
 - Changes by other people arrive when they save, not letter by letter.
 - PDF import rebuilds text, headings and lists. Tables become plain lines, and pictures are skipped.
-- Word import keeps structure and page breaks, but not fonts, pictures, headers or footers.
+- Word import keeps the text, structure and page breaks, but not colours, fonts, pictures, column widths or headers. Exporting that file again uses Folio's own style, so it won't look identical to the original.
 - Text longer than a page makes that sheet taller on screen. Word and PDF exports split it correctly.
 
 ## Next 2 to 4 hours
 
-Real sign-in, version history, and automatic page splitting with page numbers.
+1. Keep the full styling of Word files through import and export
+2. Real sign-in
+3. Version history
+4. Automatic page splitting, then page numbers

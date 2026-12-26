@@ -20,7 +20,8 @@ export async function pdfToDoc(bytes: Uint8Array): Promise<JSONContent> {
   let pages: Line[][];
   try {
     const pdf = await getDocumentProxy(new Uint8Array(bytes)); // the reader takes over its copy
-    if (pdf.numPages > MAX_PAGES) throw new AppError(413, "too_large", `Only PDFs of up to ${MAX_PAGES} pages can be imported.`);
+    if (pdf.numPages > MAX_PAGES)
+      throw new AppError(413, "too_large", `Only PDFs of up to ${MAX_PAGES} pages can be imported.`);
     pages = [];
     for (let number = 1; number <= pdf.numPages; number++) {
       const { items } = await (await pdf.getPage(number)).getTextContent();
@@ -28,14 +29,21 @@ export async function pdfToDoc(bytes: Uint8Array): Promise<JSONContent> {
     }
   } catch (error) {
     if (error instanceof AppError) throw error;
-    throw new AppError(415, "not_pdf", "That file couldn't be read as a PDF. It may be damaged or locked with a password.");
+    throw new AppError(
+      415,
+      "not_pdf",
+      "That file couldn't be read as a PDF. It may be damaged or locked with a password.",
+    );
   }
   if (!pages.some((lines) => lines.length)) {
     throw new AppError(415, "no_text", "That PDF has no readable text. It's probably a scan or a picture.");
   }
 
   const body = commonSize(pages.flat());
-  const content = pages.flatMap((lines, index) => [...(index ? [{ type: "pageBreak" }] : []), ...toBlocks(lines, body)]);
+  const content = pages.flatMap((lines, index) => [
+    ...(index ? [{ type: "pageBreak" }] : []),
+    ...toBlocks(lines, body),
+  ]);
   if (content.at(-1)?.type === "pageBreak") content.push({ type: "paragraph" });
   return { type: "doc", content };
 }
@@ -52,7 +60,12 @@ function toLines(items: PdfItem[]): Line[] {
     if (last && Math.abs(last.y - y) < size * 0.5) {
       const gap = x - last.end;
       // A wide gap usually separates table columns.
-      const joint = gap > size * 1.8 ? " | " : gap > size * 0.15 && !last.text.endsWith(" ") && !item.str.startsWith(" ") ? " " : "";
+      const joint =
+        gap > size * 1.8
+          ? " | "
+          : gap > size * 0.15 && !last.text.endsWith(" ") && !item.str.startsWith(" ")
+            ? " "
+            : "";
       last.text += (item.str.trim() ? joint : "") + item.str;
       if (item.str.trim()) last.size = Math.max(last.size, size);
       last.end = Math.max(last.end, x + (item.str.trim() ? item.width : 0));
@@ -66,7 +79,8 @@ function toLines(items: PdfItem[]): Line[] {
 /** The size used for the most letters is the body text. */
 function commonSize(lines: Line[]): number {
   const letters = new Map<number, number>();
-  for (const line of lines) letters.set(Math.round(line.size), (letters.get(Math.round(line.size)) ?? 0) + line.text.length);
+  for (const line of lines)
+    letters.set(Math.round(line.size), (letters.get(Math.round(line.size)) ?? 0) + line.text.length);
   return [...letters].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 12;
 }
 
@@ -87,8 +101,14 @@ function toBlocks(lines: Line[], body: number): JSONContent[] {
     const firstWord = line.text.split(" ")[0].length * line.size * 0.55;
     const endedEarly = open !== null && open.line.end + firstWord < right - line.size * 1.5;
     const continues: boolean =
-      open !== null && !list && !endedEarly && gap > 0 && gap < line.size * 1.75 && Math.abs(open.line.size - line.size) < 1 &&
-      !line.text.includes(" | ") && !open.line.text.includes(" | ");
+      open !== null &&
+      !list &&
+      !endedEarly &&
+      gap > 0 &&
+      gap < line.size * 1.75 &&
+      Math.abs(open.line.size - line.size) < 1 &&
+      !line.text.includes(" | ") &&
+      !open.line.text.includes(" | ");
 
     if (continues && open) {
       const text = open.node.content![0];
@@ -107,7 +127,12 @@ function toBlocks(lines: Line[], body: number): JSONContent[] {
       const item = { type: "listItem", content: [node] };
       const previous = result.at(-1);
       if (previous?.type === list) previous.content!.push(item);
-      else result.push({ type: list, ...(list === "orderedList" ? { attrs: { start: parseInt(line.text, 10) } } : {}), content: [item] });
+      else
+        result.push({
+          type: list,
+          ...(list === "orderedList" ? { attrs: { start: parseInt(line.text, 10) } } : {}),
+          content: [item],
+        });
     } else {
       result.push(node);
     }

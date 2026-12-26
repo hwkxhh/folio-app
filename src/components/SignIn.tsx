@@ -28,13 +28,20 @@ export function SignIn({ users, next }: { users: User[]; next: string }) {
           <li key={user.id}>
             <button onClick={() => choose(user.id)} disabled={busy !== null}>
               <Avatar {...user} />
-              <span><strong>{user.name}</strong><small>{user.email}</small></span>
+              <span>
+                <strong>{user.name}</strong>
+                <small>{user.email}</small>
+              </span>
               <span className="account-action">{busy === user.id ? "Signing in…" : "Sign in"}</span>
             </button>
           </li>
         ))}
       </ul>
-      {error && <p className="error" role="alert">{error}</p>}
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
     </>
   );
 }

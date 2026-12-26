@@ -20,7 +20,8 @@ export async function wordToDoc(bytes: Uint8Array): Promise<JSONContent> {
     if (!part) throw new Error("No document inside the file");
     // A tiny zip can unpack to gigabytes, so check the declared sizes first.
     const unpacked = Object.values(zip.files).reduce(
-      (sum, file) => sum + ((file as unknown as { _data?: { uncompressedSize?: number } })._data?.uncompressedSize ?? 0),
+      (sum, file) =>
+        sum + ((file as unknown as { _data?: { uncompressedSize?: number } })._data?.uncompressedSize ?? 0),
       0,
     );
     if (unpacked > MAX_UNPACKED) throw new AppError(413, "too_large", "That Word file is too large once unpacked.");
@@ -36,7 +37,11 @@ export async function wordToDoc(bytes: Uint8Array): Promise<JSONContent> {
     html = result.value;
   } catch (error) {
     if (error instanceof AppError) throw error;
-    throw new AppError(415, "not_word", "That file couldn't be read as a Word document. It may be damaged or locked with a password.");
+    throw new AppError(
+      415,
+      "not_word",
+      "That file couldn't be read as a Word document. It may be damaged or locked with a password.",
+    );
   }
   return { type: "doc", content: blocks(parseDocument(html, { xmlMode: true }).children, true) };
 }
@@ -51,7 +56,14 @@ function markPageBreaks(xml: string) {
 }
 
 const INLINE = new Set(["strong", "b", "em", "i", "u", "s", "a", "br", "sup", "sub", "span", "img"]);
-const MARKS: Record<string, string> = { strong: "bold", b: "bold", em: "italic", i: "italic", u: "underline", s: "strike" };
+const MARKS: Record<string, string> = {
+  strong: "bold",
+  b: "bold",
+  em: "italic",
+  i: "italic",
+  u: "underline",
+  s: "strike",
+};
 
 function blocks(nodes: HtmlNode[], top = false): JSONContent[] {
   const result: JSONContent[] = [];
@@ -116,11 +128,13 @@ function tableRows(nodes: HtmlNode[]): JSONContent[] {
     const cells = (node.children as HtmlNode[]).flatMap((cell) => {
       if (!("attribs" in cell) || (cell.name !== "td" && cell.name !== "th")) return [];
       const span = (name: string) => Math.min(100, Math.max(1, Number(cell.attribs[name]) || 1));
-      return [{
-        type: cell.name === "th" ? "tableHeader" : "tableCell",
-        attrs: { colspan: span("colspan"), rowspan: span("rowspan") },
-        content: blocks(cell.children as HtmlNode[]),
-      }];
+      return [
+        {
+          type: cell.name === "th" ? "tableHeader" : "tableCell",
+          attrs: { colspan: span("colspan"), rowspan: span("rowspan") },
+          content: blocks(cell.children as HtmlNode[]),
+        },
+      ];
     });
     return cells.length ? [{ type: "tableRow", content: cells }] : [];
   });
@@ -128,7 +142,9 @@ function tableRows(nodes: HtmlNode[]): JSONContent[] {
 
 const isPageBreak = (node: HtmlNode) => "attribs" in node && node.name === "hr";
 const hasText = (nodes: HtmlNode[]): boolean =>
-  nodes.some((node) => (node.type === "text" ? node.data.trim() !== "" : "children" in node && hasText(node.children as HtmlNode[])));
+  nodes.some((node) =>
+    node.type === "text" ? node.data.trim() !== "" : "children" in node && hasText(node.children as HtmlNode[]),
+  );
 
 /** The break may be wrapped in bold or a link, so look inside those too. */
 function splitAtPageBreaks(nodes: HtmlNode[]): HtmlNode[][] {
@@ -155,7 +171,8 @@ function inline(nodes: HtmlNode[], marks: Mark[]): JSONContent[] {
     let next = marks;
     const type = MARKS[node.name];
     if (type && !marks.some((mark) => mark.type === type)) next = [...marks, { type }];
-    if (node.name === "a" && isSafeLink(node.attribs.href)) next = [...marks, { type: "link", attrs: { href: node.attribs.href } }];
+    if (node.name === "a" && isSafeLink(node.attribs.href))
+      next = [...marks, { type: "link", attrs: { href: node.attribs.href } }];
     return inline(node.children as HtmlNode[], next);
   });
 }

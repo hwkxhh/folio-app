@@ -9,3 +9,6 @@ next-env.d.ts
 
 # Local copy for the submission
 folio-source.zip
+for-google-drive/
+prepare-drive.bat
+PORTAL_SUBMISSION.md

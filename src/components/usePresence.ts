@@ -11,7 +11,12 @@ const IDLE = 5 * 60_000;
  * Asks every few seconds who else is here and whether there is a newer version. It stops while
  * the tab is hidden or unused, so a forgotten tab doesn't keep the database awake.
  */
-export function usePresence(id: string, enabled: boolean, onCheck: (latest: Presence) => void, onLost: (message: string) => void) {
+export function usePresence(
+  id: string,
+  enabled: boolean,
+  onCheck: (latest: Presence) => void,
+  onLost: (message: string) => void,
+) {
   const [people, setPeople] = useState<Presence["people"]>([]);
   const handlers = useRef({ onCheck, onLost });
   useEffect(() => {

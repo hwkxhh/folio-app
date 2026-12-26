@@ -1,5 +1,8 @@
 export class RequestError extends Error {
-  constructor(readonly status: number, message: string) {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
     super(message);
   }
 }
@@ -24,4 +27,5 @@ export async function send<T>(url: string, method = "GET", body?: unknown): Prom
   return data as T;
 }
 
-export const messageOf = (error: unknown) => (error instanceof Error ? error.message : "Something went wrong. Try again.");
+export const messageOf = (error: unknown) =>
+  error instanceof Error ? error.message : "Something went wrong. Try again.";

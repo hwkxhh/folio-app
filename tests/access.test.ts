@@ -2,7 +2,10 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { createTestDb, type Db } from "@/lib/db";
 import * as docs from "@/lib/documents";
 
-const text = (value: string) => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: value }] }] });
+const text = (value: string) => ({
+  type: "doc",
+  content: [{ type: "paragraph", content: [{ type: "text", text: value }] }],
+});
 
 let db: Db;
 let id: string;
@@ -66,7 +69,11 @@ describe("document access", () => {
 });
 
 describe("link access", () => {
-  const status = (attempt: Promise<unknown>) => attempt.then(() => 200, (error) => error.status);
+  const status = (attempt: Promise<unknown>) =>
+    attempt.then(
+      () => 200,
+      (error) => error.status,
+    );
 
   it("follows the owner's choice for visitors and signed-in people", async () => {
     const doc = (await docs.createDocument(db, "asha", { content: text("open") })).id;

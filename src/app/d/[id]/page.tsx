@@ -24,8 +24,13 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
     return (
       <main className="message-page">
         <h1>You can&rsquo;t open this document</h1>
-        <p className="muted">It doesn&rsquo;t exist, or it isn&rsquo;t shared with {user?.name}. Ask the owner for access, or switch accounts.</p>
-        <Link className="button primary" href="/">Back to your documents</Link>
+        <p className="muted">
+          It doesn&rsquo;t exist, or it isn&rsquo;t shared with {user?.name}. Ask the owner for access, or switch
+          accounts.
+        </p>
+        <Link className="button primary" href="/">
+          Back to your documents
+        </Link>
       </main>
     );
   }

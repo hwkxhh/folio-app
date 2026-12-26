@@ -37,21 +37,23 @@ function readSize(element: HTMLElement) {
 export const TextLook = Extension.create({
   name: "textLook",
   addGlobalAttributes() {
-    return [{
-      types: ["textStyle"],
-      attributes: {
-        font: {
-          default: null,
-          parseHTML: readFont,
-          renderHTML: ({ font }) => (fontByName(font) ? { style: `font-family: ${fontByName(font)!.css}` } : {}),
-        },
-        size: {
-          default: null,
-          parseHTML: readSize,
-          renderHTML: ({ size }) => (isFontSize(size) ? { style: `font-size: ${size}pt` } : {}),
+    return [
+      {
+        types: ["textStyle"],
+        attributes: {
+          font: {
+            default: null,
+            parseHTML: readFont,
+            renderHTML: ({ font }) => (fontByName(font) ? { style: `font-family: ${fontByName(font)!.css}` } : {}),
+          },
+          size: {
+            default: null,
+            parseHTML: readSize,
+            renderHTML: ({ size }) => (isFontSize(size) ? { style: `font-size: ${size}pt` } : {}),
+          },
         },
       },
-    }];
+    ];
   },
 });
 

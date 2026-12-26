@@ -34,10 +34,12 @@ const paragraph = (content: JSONContent[]): JSONContent =>
   content.length ? { type: "paragraph", content } : { type: "paragraph" };
 
 function withBreaks(text: string, marks: Mark[]): JSONContent[] {
-  return text.split("\n").flatMap((line, index) => [
-    ...(index ? [{ type: "hardBreak" }] : []),
-    ...(line ? [{ type: "text", text: line, ...(marks.length ? { marks } : {}) }] : []),
-  ]);
+  return text
+    .split("\n")
+    .flatMap((line, index) => [
+      ...(index ? [{ type: "hardBreak" }] : []),
+      ...(line ? [{ type: "text", text: line, ...(marks.length ? { marks } : {}) }] : []),
+    ]);
 }
 
 function blocks(tokens: Token[]): JSONContent[] {
@@ -69,7 +71,9 @@ function blocks(tokens: Token[]): JSONContent[] {
         const lines = token.type === "paragraph" ? token.text.split("\n") : [];
         const joined = lines.length > 1 && !tokens?.some((child: Token) => child.type === "br");
         if (joined && lines.every((line: string) => /^[^\s:][^:]{0,40}:\s/.test(line))) {
-          tokens = marked.lexer(lines.map((line: string) => line.trim()).join("  \n")).flatMap((t) => ("tokens" in t && t.tokens) || []);
+          tokens = marked
+            .lexer(lines.map((line: string) => line.trim()).join("  \n"))
+            .flatMap((t) => ("tokens" in t && t.tokens) || []);
         }
         const content = tokens ? inline(tokens) : withBreaks(token.raw.trim(), []);
         return content.length ? [paragraph(content)] : [];
@@ -83,7 +87,10 @@ function table(token: Tokens.Table): JSONContent {
     type: "tableRow",
     content: cells.map((cell) => ({ type, content: [paragraph(inline(cell.tokens))] })),
   });
-  return { type: "table", content: [row(token.header, "tableHeader"), ...token.rows.map((cells) => row(cells, "tableCell"))] };
+  return {
+    type: "table",
+    content: [row(token.header, "tableHeader"), ...token.rows.map((cells) => row(cells, "tableCell"))],
+  };
 }
 
 function list(token: Tokens.List): JSONContent {
@@ -91,7 +98,11 @@ function list(token: Tokens.List): JSONContent {
     const content = blocks(item.tokens.filter((child) => child.type !== "checkbox"));
     // The editor requires a list item to begin with a paragraph.
     if (content[0]?.type !== "paragraph") content.unshift(paragraph([]));
-    if (item.task) content[0].content = [{ type: "text", text: item.checked ? "\u2611 " : "\u2610 " }, ...(content[0].content ?? [])];
+    if (item.task)
+      content[0].content = [
+        { type: "text", text: item.checked ? "\u2611 " : "\u2610 " },
+        ...(content[0].content ?? []),
+      ];
     return { type: "listItem", content };
   });
   return token.ordered
@@ -101,7 +112,10 @@ function list(token: Tokens.List): JSONContent {
 
 function inline(tokens: Token[], marks: Mark[] = []): JSONContent[] {
   const add = (token: Token, mark: Mark) =>
-    inline(("tokens" in token && token.tokens) || [], marks.some((m) => m.type === mark.type) ? marks : [...marks, mark]);
+    inline(
+      ("tokens" in token && token.tokens) || [],
+      marks.some((m) => m.type === mark.type) ? marks : [...marks, mark],
+    );
 
   const outer = marks;
   return tokens.flatMap((token): JSONContent[] => {
@@ -119,7 +133,9 @@ function inline(tokens: Token[], marks: Mark[] = []): JSONContent[] {
       case "del":
         return add(token, { type: "strike" });
       case "link":
-        return isSafeLink(token.href) ? add(token, { type: "link", attrs: { href: token.href } }) : inline(token.tokens ?? [], marks);
+        return isSafeLink(token.href)
+          ? add(token, { type: "link", attrs: { href: token.href } })
+          : inline(token.tokens ?? [], marks);
       case "codespan":
         return withBreaks(token.text, [{ type: "code" }]); // code cannot combine with other marks
       case "br":
@@ -132,7 +148,7 @@ function inline(tokens: Token[], marks: Mark[] = []): JSONContent[] {
         if ("tokens" in token && token.tokens) return inline(token.tokens, marks);
         return withBreaks(decodeHTML(token.text).replace(/\n/g, " "), marks);
       default: // "escape" has its character in text; "html" is kept exactly as written
-        return withBreaks(token.type === "html" ? token.raw : ("text" in token ? token.text : token.raw), marks);
+        return withBreaks(token.type === "html" ? token.raw : "text" in token ? token.text : token.raw, marks);
     }
   });
 }

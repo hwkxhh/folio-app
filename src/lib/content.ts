@@ -45,7 +45,8 @@ export function parseContent(input: unknown): JSONContent {
       throw new AppError(413, "too_large", "This document is too large to save.");
     }
     const clean = JSON.parse(text, (_, value) => (typeof value === "string" ? storable(value) : value));
-    if (depth(clean) > MAX_DEPTH) throw new AppError(400, "too_nested", "This document has too many levels inside each other.");
+    if (depth(clean) > MAX_DEPTH)
+      throw new AppError(400, "too_nested", "This document has too many levels inside each other.");
     const node = schema.nodeFromJSON(clean);
     node.check();
     if (node.type.name !== "doc") throw invalid();
@@ -87,5 +88,8 @@ export function toPlainText(content: JSONContent): string {
     lines.push(node.textBetween(0, node.content.size, "\n", "\n"));
     return false;
   });
-  return lines.filter((line) => line.trim()).join("\n").trim();
+  return lines
+    .filter((line) => line.trim())
+    .join("\n")
+    .trim();
 }

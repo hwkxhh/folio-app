@@ -14,7 +14,8 @@ describe("Word files", () => {
     expect(title).toBe("Project brief");
     expect(types(content)).toEqual(expect.arrayContaining(["heading", "orderedList", "bulletList", "table"]));
     const json = JSON.stringify(content);
-    for (const part of ['"bold"', '"italic"', '"strike"', '"tableHeader"', "https://example.com"]) expect(json).toContain(part);
+    for (const part of ['"bold"', '"italic"', '"strike"', '"tableHeader"', "https://example.com"])
+      expect(json).toContain(part);
     expect(toPlainText(content)).toContain("Design | Ben | 120,000");
   });
 

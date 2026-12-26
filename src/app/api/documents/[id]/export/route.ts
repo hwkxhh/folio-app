@@ -13,10 +13,18 @@ export const GET = route(async ({ db, user, id, request }) => {
   const word = format === "docx";
   const body = word ? new Uint8Array(await toWord(doc.title, doc.content)) : toMarkdown(doc.content);
   // Windows forbids these characters in file names.
-  const name = `${doc.title.replace(/[\\/:*?"<>|\p{Cc}]+/gu, " ").replace(/\s+/g, " ").replace(/[. ]+$/, "").trim() || "document"}.${format}`;
+  const name = `${
+    doc.title
+      .replace(/[\\/:*?"<>|\p{Cc}]+/gu, " ")
+      .replace(/\s+/g, " ")
+      .replace(/[. ]+$/, "")
+      .trim() || "document"
+  }.${format}`;
   return new Response(body, {
     headers: {
-      "Content-Type": word ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document" : "text/markdown; charset=utf-8",
+      "Content-Type": word
+        ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        : "text/markdown; charset=utf-8",
       "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(name).replace(/['()]/g, (c) => `%${c.charCodeAt(0).toString(16)}`)}`,
       "Cache-Control": "no-store",
     },

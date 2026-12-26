@@ -5,7 +5,15 @@ import { useState } from "react";
 import { messageOf, RequestError } from "./request";
 import { useMenu } from "./useMenu";
 
-export function ExportMenu({ id, saveNow, onError }: { id: string; saveNow: () => Promise<boolean>; onError: (message: string) => void }) {
+export function ExportMenu({
+  id,
+  saveNow,
+  onError,
+}: {
+  id: string;
+  saveNow: () => Promise<boolean>;
+  onError: (message: string) => void;
+}) {
   const { open, setOpen, box } = useMenu();
   const [busy, setBusy] = useState(false);
 
@@ -17,7 +25,11 @@ export function ExportMenu({ id, saveNow, onError }: { id: string; saveNow: () =
       // The file is made from the saved copy, so an unsaved change would be missing from it.
       if (!(await saveNow())) throw new RequestError(0, "Your last change isn't saved yet, so nothing was exported.");
       const response = await fetch(`/api/documents/${id}/export?format=${format}`);
-      if (!response.ok) throw new RequestError(response.status, (await response.json().catch(() => null))?.message ?? "The export failed. Try again.");
+      if (!response.ok)
+        throw new RequestError(
+          response.status,
+          (await response.json().catch(() => null))?.message ?? "The export failed. Try again.",
+        );
       const name = response.headers.get("Content-Disposition")?.match(/filename\*=UTF-8''([^;]+)/)?.[1];
       const link = document.createElement("a");
       link.href = URL.createObjectURL(await response.blob());
@@ -42,8 +54,15 @@ export function ExportMenu({ id, saveNow, onError }: { id: string; saveNow: () =
 
   return (
     <div className="menu-box" ref={box}>
-      <button className="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Export" disabled={busy}>
-        <Download size={17} /><span className="label">{busy ? "Exporting…" : "Export"}</span>
+      <button
+        className="button"
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        aria-label="Export"
+        disabled={busy}
+      >
+        <Download size={17} />
+        <span className="label">{busy ? "Exporting…" : "Export"}</span>
       </button>
       {open && (
         <div className="menu">
