@@ -2,7 +2,7 @@
 
 A small collaborative document editor: write formatted documents, import text files, and control who can read or edit.
 
-- **Live site:** TODO add link
+- **Live site:** https://folio-app-docs.vercel.app
 - **Demo accounts:** Asha, Ben and Chloe. There is no password; choose one on the sign-in page and switch from the round menu at the top right.
 
 ## Run it locally
@@ -51,6 +51,6 @@ Document text is sent to the chosen AI model, and the panel names that model.
 1. Create a Neon project and copy its pooled connection string.
 2. Import the repository in Vercel.
 3. Set `DATABASE_URL` and `SESSION_SECRET` (a long random string), plus the AI settings if wanted.
-4. Deploy, then run `npm run smoke -- https://your-site.vercel.app`.
+4. Deploy, then run `npm run smoke -- https://folio-app-docs.vercel.app`.
 
 Tables and demo accounts are created on the first request.

@@ -2,7 +2,7 @@
 
 | Item | Where |
 |---|---|
-| Live site | TODO |
+| Live site | https://folio-app-docs.vercel.app |
 | Walkthrough video | TODO, also in `VIDEO.txt` |
 | Source code | this folder (`src`, `tests`, `scripts`) |
 | Setup instructions | `README.md` |
