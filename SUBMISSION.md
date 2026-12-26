@@ -11,6 +11,7 @@
 | AI workflow note | `AI_WORKFLOW.md` |
 | Files to try importing | `samples` |
 | Screenshots | `screenshots` |
+| Demo GIF and architecture diagram | `docs` |
 
 **Test accounts:** Asha (owns the sample), Ben (can edit it) and Chloe (can only view it). No passwords.
 
