@@ -91,5 +91,9 @@ export function useAutosave(id: string, initialVersion: number) {
     };
   }, [flush]);
 
-  return { state, change, reset, saveNow };
+  /** True when the server already has everything typed here, so newer content can replace it safely. */
+  const isClean = useCallback(() => !pending.current && !running.current && !blocked.current, []);
+  const currentVersion = useCallback(() => version.current, []);
+
+  return { state, change, reset, saveNow, isClean, currentVersion };
 }

@@ -24,7 +24,7 @@
 
 ## How it was checked
 
-- 36 automated tests on permissions, stale saves, imports, exports and AI limits
+- 47 automated tests on permissions, stale saves, imports, exports and AI limits
 - A smoke test over HTTP that also runs against the live site
 - An automated browser run of the main flow, with a stand-in for the AI model
 - TODO: what you tested by hand, including the real AI model, and what you found

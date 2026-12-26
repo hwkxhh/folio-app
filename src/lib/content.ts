@@ -1,7 +1,9 @@
 import { getSchema, type JSONContent } from "@tiptap/core";
 import { TableKit } from "@tiptap/extension-table";
+import { TextStyle } from "@tiptap/extension-text-style";
 import StarterKit from "@tiptap/starter-kit";
 import { AppError } from "./errors";
+import { fontByName, isFontSize, PageBreak, PageBreakShortcut, TextLook } from "./look";
 
 export const MAX_CONTENT_BYTES = 3_500_000; // Vercel refuses requests above 4.5 MB
 const MAX_DEPTH = 100;
@@ -18,6 +20,10 @@ export const extensions = [
     link: { openOnClick: false, isAllowedUri: (url) => isSafeLink(url) },
   }),
   TableKit.configure({ table: { resizable: false, renderWrapper: true } }),
+  TextStyle,
+  TextLook,
+  PageBreak,
+  PageBreakShortcut,
 ];
 
 export const schema = getSchema(extensions);
@@ -46,6 +52,10 @@ export function parseContent(input: unknown): JSONContent {
     node.descendants((child) => {
       for (const mark of child.marks) {
         if (mark.type.name === "link" && !isSafeLink(mark.attrs.href)) throw invalid();
+        if (mark.type.name === "textStyle") {
+          const { font, size } = mark.attrs;
+          if ((font !== null && !fontByName(font)) || (size !== null && !isFontSize(size))) throw invalid();
+        }
       }
     });
     return node.toJSON() as JSONContent;

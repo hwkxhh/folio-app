@@ -67,6 +67,7 @@ small, .small { font-size: 14px; }
 .icon-button {
   display: inline-grid; place-items: center; width: 40px; height: 40px; flex: none; border: 0; border-radius: 8px; background: none; color: var(--muted);
 }
+.icon-button[aria-pressed="true"] { color: var(--accent); }
 .icon-button:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
 select, textarea { border: 1px solid var(--field); border-radius: 8px; background: var(--sheet); min-height: 40px; padding: 0 10px; }
 .error { padding: 10px 14px; border-radius: 8px; background: var(--danger-soft); color: var(--danger); font-size: 15px; }
@@ -136,29 +137,37 @@ h1.title { overflow: hidden; white-space: nowrap; flex-basis: auto; }
 input.title:hover { border-color: var(--field); }
 .status { color: var(--muted); font-size: 14px; white-space: nowrap; }
 .status.offline, .status.blocked { color: var(--danger); font-weight: 600; }
-.toolbar { display: flex; align-items: center; gap: 2px; padding: 6px 16px; overflow-x: auto; background: var(--surface); border-bottom: 1px solid var(--line); }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 6px 16px; overflow-x: auto; background: var(--surface); border-bottom: 1px solid var(--line); }
 .tool { display: grid; place-items: center; width: 38px; height: 38px; flex: none; border: 0; border-radius: 7px; background: none; }
 .tool.text { width: auto; padding: 0 10px; font-size: 14px; white-space: nowrap; }
 .tool:hover:not(:disabled) { background: var(--hover); }
 .tool[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
 .tool:focus-visible, .toolbar select:focus-visible { outline-offset: -2px; }
 .toolbar select { flex: none; min-height: 36px; }
+.toolbar .font { width: 138px; }
+.size { min-width: 26px; text-align: center; font-variant-numeric: tabular-nums; }
 .tool-gap { width: 1px; height: 22px; margin: 0 8px; flex: none; background: var(--line); }
 .notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; background: var(--shared-soft); border-bottom: 1px solid var(--line); }
 .notice p { flex: 1 1 380px; }
 .notice div { display: flex; flex-wrap: wrap; gap: 8px; }
 .error.bar { margin: 10px 16px 0; }
 .desk { flex: 1; min-height: 0; display: flex; }
-.sheet { flex: 1; min-width: 0; overflow-y: auto; padding: 32px 20px 60px; cursor: text; }
+.stage { position: relative; display: flex; flex: 1; min-width: 0; }
+.sheet { flex: 1; min-width: 0; overflow: auto; padding: 32px 20px 76px; cursor: text; }
+.sheet > div { zoom: var(--zoom, 1); }
+.sheet.zoomed .prose { width: 780px; } /* keep the line breaks and scroll sideways, like a real page */
+.zoom { position: absolute; right: 22px; bottom: 14px; display: flex; align-items: center; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); box-shadow: var(--shadow); }
+.zoom select { min-height: 34px; border: 0; background: none; }
 .prose {
-  max-width: 780px; min-height: calc(100dvh - 210px); margin: 0 auto; padding: 64px 76px 80px; border-radius: 4px;
-  background: var(--sheet); box-shadow: var(--shadow); outline: none; font: 400 18px/1.65 var(--serif); overflow-wrap: anywhere;
+  max-width: 780px; margin: 0 auto; padding: 64px 76px calc(80px + var(--last-fill, 0px)); border-radius: 4px;
+  background: var(--sheet); box-shadow: var(--shadow); outline: none; font: 400 12pt/1.65 var(--serif); overflow-wrap: anywhere;
 }
 .prose > * + * { margin-top: 0.8em; }
 .prose h1, .prose h2, .prose h3 { font-weight: 600; line-height: 1.25; text-wrap: balance; }
-.prose h1 { font-size: 34px; }
-.prose h2 { font-size: 25px; }
-.prose h3 { font-size: 20px; }
+/* These sizes match DEFAULT_SIZES in lib/look.ts. */
+.prose h1 { font-size: 24pt; }
+.prose h2 { font-size: 18pt; }
+.prose h3 { font-size: 14pt; }
 .prose > * + h1, .prose > * + h2, .prose > * + h3 { margin-top: 1.3em; }
 .prose ul { padding-left: 1.4em; list-style: disc; }
 .prose ol { padding-left: 1.4em; margin-bottom: 0; }
@@ -171,11 +180,30 @@ input.title:hover { border-color: var(--field); }
 .prose pre { padding: 14px 16px; overflow-x: auto; white-space: pre-wrap; }
 .prose pre code { padding: 0; background: none; font-size: 1em; }
 .prose .tableWrapper { overflow-x: auto; }
-.prose table { width: 100%; border-collapse: collapse; font: 400 16px/1.5 var(--sans); }
+.prose table { width: 100%; border-collapse: collapse; font: 400 11pt/1.5 var(--sans); }
 .prose th, .prose td { position: relative; min-width: 96px; padding: 9px 12px; border: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: break-word; }
 .prose th { background: var(--accent-soft); font-weight: 600; }
 .prose .selectedCell { background: var(--hover); }
+/* A page break is the gap between two sheets. usePages sets --fill so that each sheet is a full A4 page. */
+.page-break { margin: calc(var(--fill, 0px) + 80px) -76px 64px !important; cursor: default; }
+.page-break span {
+  display: block; height: 14px; border: solid var(--line); border-width: 1px 0; background: var(--desk);
+  box-shadow: -1px 0 var(--desk), 1px 0 var(--desk);
+}
+.page-break.ProseMirror-selectednode span { background: var(--accent); }
+.page-break + * { margin-top: 0; }
 .prose hr { border: 0; border-top: 1px solid var(--line); margin: 1.8em 0; }
+
+/* Document list beside the editor */
+.sidebar { width: 264px; flex: none; padding: 14px 12px; overflow-y: auto; background: var(--surface); border-right: 1px solid var(--line); }
+.sidebar h3 { margin: 18px 10px 6px; color: var(--muted); font-size: 14px; font-weight: 550; }
+.sidebar a { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px; border-radius: 8px; color: inherit; text-decoration: none; }
+.sidebar a:hover { background: var(--hover); }
+.sidebar a[aria-current] { background: var(--accent-soft); font-weight: 600; }
+.sidebar a svg { color: var(--accent); }
+.sidebar .shared a svg { color: var(--shared); }
+.sidebar a span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.people-here { display: flex; align-items: center; gap: 8px; margin-right: 6px; font-size: 14px; white-space: nowrap; }
 
 /* Ask panel */
 .ask { display: flex; flex-direction: column; gap: 14px; width: 370px; flex: none; padding: 14px 18px 18px; overflow-y: auto; background: var(--surface); border-left: 1px solid var(--line); }
@@ -198,6 +226,8 @@ input.title:hover { border-color: var(--field); }
 .dialog::backdrop { background: rgb(10 18 15 / 50%); }
 .dialog-body { display: flex; flex-direction: column; gap: 16px; padding: 18px 22px 24px; }
 .dialog h3 { font-size: 16px; font-weight: 600; }
+.link-row { display: flex; gap: 8px; }
+.link-row select { flex: 1; min-width: 0; }
 .share-form { display: flex; flex-wrap: wrap; gap: 8px; }
 .share-form select:first-child { flex: 1 1 200px; min-width: 0; }
 .people li { display: flex; align-items: center; gap: 12px; min-height: 56px; }
@@ -209,12 +239,16 @@ input.title:hover { border-color: var(--field); }
 
 @media (max-width: 760px) {
   .topbar { flex-wrap: wrap; gap: 4px 8px; padding: 8px 10px; }
-  .workspace .topbar-end { flex-basis: 100%; }
+  .workspace .topbar-end { flex-basis: 100%; min-width: 0; }
+  .workspace .tag { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .workspace .title { flex: 1 1 0; }
   .workspace .button:not(.primary) > .label { display: none; }
   .workspace .menu { position: fixed; right: 10px; top: auto; margin-top: 8px; }
   .workspace .topbar-end > .icon-button { margin-left: auto; }
-  .toolbar { padding: 4px 8px; }
+  .toolbar { flex-wrap: nowrap; padding: 4px 8px; }
+  .zoom, .people-here .label { display: none; }
+  .page-break { margin: 28px -20px !important; }
+  .sidebar { position: fixed; z-index: 15; inset: 0 auto 0 0; width: min(300px, 86vw); box-shadow: var(--shadow); }
   .library { padding-top: 28px; }
   .library-actions { width: 100%; }
   .library-actions .button { flex: 1; }
@@ -223,7 +257,7 @@ input.title:hover { border-color: var(--field); }
   .doc-end { padding-left: 32px; flex: 1; justify-content: space-between; }
   .sheet { padding: 0; }
   .prose { padding: 28px 20px 60px; border-radius: 0; box-shadow: none; min-height: calc(100dvh - 160px); }
-  .prose h1 { font-size: 29px; }
+  .prose h1 { font-size: 21pt; }
   .ask { position: fixed; z-index: 10; inset: auto 0 0; width: auto; max-height: 72dvh; border: 0; border-top: 1px solid var(--line); border-radius: 16px 16px 0 0; box-shadow: var(--shadow); }
 }
 /* Printing is also how "PDF" export works: only the page itself, always in light colours. */
@@ -233,9 +267,13 @@ input.title:hover { border-color: var(--field); }
     color-scheme: light; --desk: #fff; --surface: #f1f4f2; --sheet: #fff; --ink: #1a2421; --muted: #56635e;
     --line: #b9c3bd; --hover: #eef2f0; --accent: #1d5c49; --accent-soft: #e3eee9;
   }
-  .topbar, .toolbar, .notice, .error, .ask { display: none; }
-  .workspace, .desk { display: block; height: auto; }
+  .topbar, .toolbar, .notice, .error, .ask, .sidebar, .zoom { display: none; }
+  .workspace, .desk, .stage { display: block; height: auto; }
   .sheet { overflow: visible; padding: 0; }
+  .sheet > div { zoom: 1; }
+  .sheet.zoomed .prose { width: auto; }
+  .page-break { height: 0; margin: 0 !important; break-after: page; }
+  .page-break span { display: none; }
   .prose { max-width: none; min-height: 0; padding: 0; box-shadow: none; font-size: 12pt; }
   .prose table { font-size: 10.5pt; }
   .prose .tableWrapper { overflow: visible; }

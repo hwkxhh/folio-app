@@ -85,6 +85,17 @@ describe("saving content", () => {
     content: [{ type: "paragraph", content: [{ type: "text", text: "x", marks: [{ type: "link", attrs: { href } }] }] }],
   });
 
+  it("accepts only the fonts and sizes we offer", () => {
+    const styled = (attrs: object) => ({
+      type: "doc",
+      content: [{ type: "paragraph", content: [{ type: "text", text: "x", marks: [{ type: "textStyle", attrs }] }] }],
+    });
+    expect(() => parseContent(styled({ font: "Georgia", size: 20 }))).not.toThrow();
+    for (const bad of [{ font: "x; background: url(//evil.test)" }, { size: 5000 }, { size: "20pt; color: red" }]) {
+      expect(() => parseContent(styled(bad))).toThrow(expect.objectContaining({ status: 400 }));
+    }
+  });
+
   it("rejects content the editor could not produce", () => {
     for (const bad of [null, "text", { type: "paragraph" }, { type: "doc", content: [{ type: "iframe" }] }, link("javascript:alert(1)")]) {
       expect(() => parseContent(bad)).toThrow(expect.objectContaining({ status: 400 }));

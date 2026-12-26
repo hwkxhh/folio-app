@@ -58,6 +58,9 @@ function blocks(tokens: Token[]): JSONContent[] {
       }
       case "list":
         return [list(token as Tokens.List)];
+      case "html":
+        if (/^<!--\s*pagebreak\s*-->\s*$/i.test(token.raw)) return [{ type: "pageBreak" }];
+        return [paragraph(withBreaks(token.raw.trim(), []))];
       case "table":
         return [table(token as Tokens.Table)];
       default: {

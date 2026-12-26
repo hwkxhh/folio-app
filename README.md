@@ -26,15 +26,23 @@ Open http://localhost:3000. Documents are stored in an embedded Postgres in `.da
 
 1. Sign in as **Asha** and open "Launch plan".
 2. Switch to **Chloe**. The document is under "Shared with you", and she can only read it.
-3. Open it as **Ben** in a private window and as Asha in a normal one. Edit as Ben, then as Asha without refreshing. Asha is warned instead of overwriting Ben's work.
+3. Open it as **Ben** in a private window and as Asha in a normal one. Edit as Ben, then as Asha without refreshing. If both type at the same moment, the second person is warned instead of overwriting the first. Otherwise each sees the other's saved changes within a few seconds.
+4. As Asha, open **Share**, set "Anyone with the link" to "Can edit when signed in", and open the link in a private window.
 
 ## Supported files
 
-Import accepts **.txt** and **.md** files in UTF-8, up to 500 KB. Each becomes a new document. Headings, lists, links and tables are kept. Task boxes become ☑ or ☐, images become their description, and HTML stays as visible text (except `<br>` and `<u>`).
+| Type | Limit | What is kept |
+|---|---|---|
+| .docx | 4 MB | Headings, bold and similar, lists, tables, links, page breaks. Not fonts, pictures, headers or footers |
+| .pdf | 4 MB, 100 pages | Text, headings, lists, and a break between pages. Tables become lines, and scans have no text to read |
+| .md | 500 KB | Headings, lists, links and tables. HTML stays as visible text, except `<br>` and `<u>` |
+| .txt | 500 KB | Text and line breaks |
+
+Each file becomes a new document. Markdown has no pages, so those files show no page breaks unless they contain `<!-- pagebreak -->`.
 
 ## Export
 
-Anyone who can read a document can export it as **Word (.docx)** or **Markdown (.md)**. **PDF** uses the browser's print window, so choose "Save as PDF" there.
+Anyone who can read a document can export it as **Word (.docx)** or **Markdown (.md)**. **PDF** uses the browser's print window, so choose "Save as PDF" there. Fonts and sizes are kept in Word and PDF, but Markdown has no way to store them.
 
 ## Ask this document (optional)
 

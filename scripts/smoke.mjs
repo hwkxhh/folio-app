@@ -58,7 +58,7 @@ try {
   const word = await fetch(`${base}/api/documents/${doc.id}/export?format=docx`, { headers: { cookie: chloe.cookie } });
   check("a viewer can export to Word", word.status === 200 && (await word.text()).startsWith("PK"), word.status);
   check("an outsider can't export", (await ben("GET", `${url}/export?format=md`)).status === 404);
-  check("a PDF is refused", (await upload("file.pdf", "x")).status === 415);
+  check("a broken PDF is refused", (await upload("file.pdf", "x")).status === 415);
 } finally {
   for (const id of created.filter(Boolean)) await asha("DELETE", `/api/documents/${id}`);
 }

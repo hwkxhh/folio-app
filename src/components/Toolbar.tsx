@@ -1,7 +1,8 @@
 "use client";
 
 import { useEditorState, type Editor } from "@tiptap/react";
-import { Bold, Italic, List, ListOrdered, Quote, Redo2, Strikethrough, Table, Underline, Undo2 } from "lucide-react";
+import { Bold, Italic, List, ListOrdered, Minus, Plus, Quote, Redo2, SeparatorHorizontal, Strikethrough, Table, Underline, Undo2 } from "lucide-react";
+import { DEFAULT_SIZES, FONTS, insertPageBreak, MAX_SIZE, MIN_SIZE } from "@/lib/look";
 
 export function Toolbar({ editor }: { editor: Editor }) {
   const active = useEditorState({
@@ -16,11 +17,19 @@ export function Toolbar({ editor }: { editor: Editor }) {
       ordered: editor.isActive("orderedList"),
       quote: editor.isActive("blockquote"),
       table: editor.isActive("table"),
+      font: (editor.getAttributes("textStyle").font as string | null) ?? "",
+      size: editor.getAttributes("textStyle").size as number | null,
+      nested: editor.state.selection.$from.depth > 1,
       undo: editor.can().undo(),
       redo: editor.can().redo(),
     }),
   });
   const chain = () => editor.chain().focus();
+
+  const size = active.size ?? DEFAULT_SIZES[active.block];
+
+  // Empty values are removed, so plain text doesn't keep an invisible style.
+  const setLook = (look: { font?: string | null; size?: number }) => chain().setMark("textStyle", look).removeEmptyTextStyle().run();
 
   const button = (label: string, Icon: typeof Bold, run: () => void, pressed?: boolean, disabled = false) => (
     <button
@@ -62,6 +71,13 @@ export function Toolbar({ editor }: { editor: Editor }) {
         <option value={2}>Heading 2</option>
         <option value={3}>Heading 3</option>
       </select>
+      <select aria-label="Font" className="font" value={active.font} onChange={(event) => setLook({ font: event.target.value || null })}>
+        <option value="">Default font</option>
+        {FONTS.map((font) => <option key={font.name} value={font.name} style={{ fontFamily: font.css }}>{font.name}</option>)}
+      </select>
+      {button("Smaller text", Minus, () => setLook({ size: size - 1 }), undefined, size <= MIN_SIZE)}
+      <output className="size" aria-label="Text size in points">{size}</output>
+      {button("Larger text", Plus, () => setLook({ size: size + 1 }), undefined, size >= MAX_SIZE)}
       <span className="tool-gap" />
       {button("Bold (Ctrl+B)", Bold, () => chain().toggleBold().run(), active.bold)}
       {button("Italic (Ctrl+I)", Italic, () => chain().toggleItalic().run(), active.italic)}
@@ -72,6 +88,7 @@ export function Toolbar({ editor }: { editor: Editor }) {
       {button("Numbered list", ListOrdered, () => chain().toggleOrderedList().run(), active.ordered)}
       {button("Quote", Quote, () => chain().toggleBlockquote().run(), active.quote)}
       {button("Insert table", Table, () => chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(), undefined, active.table)}
+      {button("Page break (Ctrl+Enter)", SeparatorHorizontal, () => insertPageBreak(editor), undefined, active.nested)}
       {active.table && (
         <>
           <span className="tool-gap" />

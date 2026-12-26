@@ -36,6 +36,10 @@ const serializer: MarkdownSerializer = new MarkdownSerializer(
       state.write(fence);
       state.closeBlock(node);
     },
+    pageBreak: (state, node) => {
+      state.write("<!-- pagebreak -->");
+      state.closeBlock(node);
+    },
     table: (state, node) => {
       node.forEach((row, _, index) => {
         const cells: string[] = [];
@@ -52,6 +56,7 @@ const serializer: MarkdownSerializer = new MarkdownSerializer(
     link: base.marks.link,
     code: base.marks.code,
     strike: { open: "~~", close: "~~", mixable: true, expelEnclosingWhitespace: true },
+    textStyle: { open: "", close: "", mixable: true }, // Markdown has no fonts or sizes
     underline: { open: "<u>", close: "</u>", mixable: true },
   },
   // Only where the text would otherwise read as an HTML tag or a code such as &copy;

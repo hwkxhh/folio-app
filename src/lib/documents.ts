@@ -2,7 +2,7 @@ import type { JSONContent } from "@tiptap/core";
 import type { Db } from "./db";
 import { EMPTY_DOC, parseContent, parseTitle } from "./content";
 import { AppError, notFound } from "./errors";
-import type { DocumentSummary, FullDocument, Role, Share, ShareRole, User } from "./types";
+import type { DocumentSummary, FullDocument, LinkRole, Presence, Role, Share, ShareRole, User } from "./types";
 
 /**
  * Every read and write goes through this file, and each function takes the acting user.
@@ -12,21 +12,27 @@ import type { DocumentSummary, FullDocument, Role, Share, ShareRole, User } from
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const RANK: Record<Role, number> = { viewer: 1, editor: 2, owner: 3 };
 
+// $1 is the user, or NULL for a visitor who isn't signed in. Visitors can only ever view.
+const ROLE = `CASE
+  WHEN d.owner_id = $1::text THEN 'owner'
+  WHEN s.role = 'editor' OR (d.link_role = 'editor' AND $1::text IS NOT NULL) THEN 'editor'
+  WHEN s.role = 'viewer' OR d.link_role <> 'none' THEN 'viewer'
+END`;
+
 const SUMMARY = `
   d.id, d.title, o.name AS "ownerName", u.name AS "updatedByName", d.updated_at AS "updatedAt",
-  CASE WHEN d.owner_id = $1 THEN 'owner' ELSE s.role END AS role,
+  ${ROLE} AS role,
   (SELECT count(*)::int FROM shares x WHERE x.document_id = d.id) AS "sharedWith"
   FROM documents d
   JOIN users o ON o.id = d.owner_id
   JOIN users u ON u.id = d.updated_by
-  LEFT JOIN shares s ON s.document_id = d.id AND s.user_id = $1
-  WHERE (d.owner_id = $1 OR s.user_id IS NOT NULL)`;
+  LEFT JOIN shares s ON s.document_id = d.id AND s.user_id = $1::text`;
 
 async function requireRole(db: Db, userId: string, id: string, needed: Role): Promise<Role> {
   if (!UUID.test(id)) throw notFound();
   const [row] = await db.query<{ role: Role | null }>(
-    `SELECT CASE WHEN d.owner_id = $1 THEN 'owner' ELSE s.role END AS role
-     FROM documents d LEFT JOIN shares s ON s.document_id = d.id AND s.user_id = $1
+    `SELECT ${ROLE} AS role
+     FROM documents d LEFT JOIN shares s ON s.document_id = d.id AND s.user_id = $1::text
      WHERE d.id = $2`,
     [userId, id],
   );
@@ -48,16 +54,17 @@ export async function findUser(db: Db, id: string): Promise<User | null> {
   return user ?? null;
 }
 
+/** Owned and shared by name. Documents open to anyone with the link are not listed. */
 export const listDocuments = (db: Db, userId: string) =>
-  db.query<DocumentSummary>(`SELECT ${SUMMARY} ORDER BY d.updated_at DESC`, [userId]);
+  db.query<DocumentSummary>(`SELECT ${SUMMARY} WHERE d.owner_id = $1 OR s.user_id IS NOT NULL ORDER BY d.updated_at DESC`, [userId]);
 
-export async function getDocument(db: Db, userId: string, id: string): Promise<FullDocument> {
+export async function getDocument(db: Db, userId: string | null, id: string): Promise<FullDocument> {
   if (!UUID.test(id)) throw notFound();
   const [doc] = await db.query<FullDocument>(
-    `SELECT d.content, d.version, d.owner_id AS "ownerId", ${SUMMARY} AND d.id = $2`,
+    `SELECT d.content, d.version, d.owner_id AS "ownerId", d.link_role AS "linkRole", ${SUMMARY} WHERE d.id = $2`,
     [userId, id],
   );
-  if (!doc) throw notFound();
+  if (!doc?.role) throw notFound();
   return doc;
 }
 
@@ -136,4 +143,36 @@ export async function unshareDocument(db: Db, userId: string, id: string, target
   await requireRole(db, userId, id, "owner");
   await db.query("DELETE FROM shares WHERE document_id = $1 AND user_id = $2", [id, targetId]);
   return listShares(db, userId, id);
+}
+
+export async function setLinkRole(db: Db, userId: string, id: string, input: unknown): Promise<{ linkRole: LinkRole }> {
+  await requireRole(db, userId, id, "owner");
+  if (input !== "none" && input !== "viewer" && input !== "editor") {
+    throw new AppError(400, "invalid_role", "Choose what people with the link can do.");
+  }
+  await db.query("UPDATE documents SET link_role = $2 WHERE id = $1", [id, input]);
+  return { linkRole: input };
+}
+
+/** Records that this person has the document open, and reports who else does and the latest version. */
+export async function checkIn(db: Db, userId: string, id: string): Promise<Presence> {
+  await requireRole(db, userId, id, "viewer");
+  await db.query(
+    `INSERT INTO presence (document_id, user_id) VALUES ($1, $2)
+     ON CONFLICT (document_id, user_id) DO UPDATE SET seen_at = now()`,
+    [id, userId],
+  );
+  const [people, [latest]] = await Promise.all([
+    db.query<{ id: string; name: string }>(
+      `SELECT u.id, u.name FROM presence p JOIN users u ON u.id = p.user_id
+       WHERE p.document_id = $1 AND p.user_id <> $2 AND p.seen_at > now() - interval '15 seconds' ORDER BY u.name`,
+      [id, userId],
+    ),
+    db.query<{ version: number; updatedByName: string }>(
+      `SELECT d.version, u.name AS "updatedByName" FROM documents d JOIN users u ON u.id = d.updated_by WHERE d.id = $1`,
+      [id],
+    ),
+  ]);
+  if (!latest) throw notFound(); // deleted a moment ago
+  return { people, ...latest };
 }

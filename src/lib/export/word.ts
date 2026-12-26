@@ -3,6 +3,7 @@ import {
   AlignmentType, BorderStyle, Document, ExternalHyperlink, HeadingLevel, LevelFormat, Packer, Paragraph,
   ShadingType, Table, TableCell, TableRow, TextRun, WidthType, type IParagraphOptions, type ParagraphChild,
 } from "docx";
+import { DEFAULT_SIZES, fontByName } from "../look";
 
 const HEADINGS = [HeadingLevel.HEADING_1, HeadingLevel.HEADING_2, HeadingLevel.HEADING_3];
 const PAGE_WIDTH = 9026; // A4 between one-inch margins, in twentieths of a point
@@ -15,20 +16,28 @@ export async function toWord(title: string, content: JSONContent): Promise<Buffe
   // Each numbered list gets its own numbering, or Word would continue counting from the previous one.
   const numbering: { reference: string; levels: object[] }[] = [];
 
+  // A page break belongs to the paragraph after it. On its own it would leave an empty line there.
+  let breakNext = false;
+  function paragraph(options: IParagraphOptions) {
+    const result = new Paragraph({ ...options, pageBreakBefore: breakNext });
+    breakNext = false;
+    return result;
+  }
+
   function blocks(nodes: JSONContent[], place: Place): (Paragraph | Table)[] {
     return nodes.flatMap((node): (Paragraph | Table)[] => {
       const children = node.content ?? [];
       const indent = place.indent ? { left: place.indent } : undefined;
       switch (node.type) {
         case "heading":
-          return [new Paragraph({ heading: HEADINGS[(node.attrs?.level ?? 1) - 1], indent, children: inline(children, place) })];
+          return [paragraph({ heading: HEADINGS[(node.attrs?.level ?? 1) - 1], indent, children: inline(children, place) })];
         case "blockquote":
           return blocks(children, { ...place, indent: place.indent + INDENT, italic: true });
         case "horizontalRule":
-          return [new Paragraph({ border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: "B9C3BD", space: 1 } } })];
+          return [paragraph({ border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: "B9C3BD", space: 1 } } })];
         case "codeBlock": {
           const lines = (children[0]?.text ?? "").split("\n");
-          return [new Paragraph({
+          return [paragraph({
             indent,
             shading: { type: ShadingType.CLEAR, fill: "EEF2F0" },
             children: lines.map((text, index) => new TextRun({ text, font: "Consolas", size: 20, break: index ? 1 : 0 })),
@@ -37,10 +46,15 @@ export async function toWord(title: string, content: JSONContent): Promise<Buffe
         case "bulletList":
         case "orderedList":
           return list(node, place);
+        case "pageBreak": {
+          const blank = breakNext ? [paragraph({})] : []; // two breaks in a row leave an empty page
+          breakNext = true;
+          return blank;
+        }
         case "table":
           return [table(node), new Paragraph({})]; // Word joins tables that touch
         default:
-          return [new Paragraph({ indent, spacing: place.after === undefined ? undefined : { after: place.after }, children: inline(children, place) })];
+          return [paragraph({ indent, spacing: place.after === undefined ? undefined : { after: place.after }, children: inline(children, place) })];
       }
     });
   }
@@ -64,7 +78,7 @@ export async function toWord(title: string, content: JSONContent): Promise<Buffe
     return (node.content ?? []).flatMap((item) => {
       const [first, ...rest] = item.content ?? [];
       const options: IParagraphOptions = { numbering: { reference, level }, spacing: { after: 60 }, children: inline(first?.content ?? [], place) };
-      return [new Paragraph(options), ...blocks(rest, { ...place, indent: left, level })];
+      return [paragraph(options), ...blocks(rest, { ...place, indent: left, level })];
     });
   }
 
@@ -91,15 +105,16 @@ export async function toWord(title: string, content: JSONContent): Promise<Buffe
   }
 
   const children = blocks(content.content ?? [], { indent: 0, level: -1 });
+  if (breakNext) children.push(paragraph({}));
   return Packer.toBuffer(new Document({
     title,
     creator: "Folio",
     styles: {
       default: {
-        document: { run: { font: "Calibri", size: 23 }, paragraph: { spacing: { after: 140, line: 276 } } },
-        heading1: { run: { size: 38, bold: true, color: "1D5C49" }, paragraph: { spacing: { before: 280, after: 120 }, keepNext: true } },
-        heading2: { run: { size: 30, bold: true, color: "1D5C49" }, paragraph: { spacing: { before: 260, after: 100 }, keepNext: true } },
-        heading3: { run: { size: 25, bold: true, color: "1D5C49" }, paragraph: { spacing: { before: 220, after: 80 }, keepNext: true } },
+        document: { run: { font: "Calibri", size: DEFAULT_SIZES[0] * 2 }, paragraph: { spacing: { after: 140, line: 276 } } },
+        heading1: { run: { size: DEFAULT_SIZES[1] * 2, bold: true, color: "1D5C49" }, paragraph: { spacing: { before: 280, after: 120 }, keepNext: true } },
+        heading2: { run: { size: DEFAULT_SIZES[2] * 2, bold: true, color: "1D5C49" }, paragraph: { spacing: { before: 260, after: 100 }, keepNext: true } },
+        heading3: { run: { size: DEFAULT_SIZES[3] * 2, bold: true, color: "1D5C49" }, paragraph: { spacing: { before: 220, after: 80 }, keepNext: true } },
       },
     },
     numbering: { config: numbering as never },
@@ -112,6 +127,7 @@ function inline(nodes: JSONContent[], place: Place): ParagraphChild[] {
     if (node.type === "hardBreak") return new TextRun({ break: 1 });
     const mark = (type: string) => node.marks?.find((item) => item.type === type);
     const link = mark("link");
+    const look = mark("textStyle")?.attrs;
     const run = new TextRun({
       text: node.text ?? "",
       bold: mark("bold") || place.bold ? true : undefined,
@@ -119,6 +135,8 @@ function inline(nodes: JSONContent[], place: Place): ParagraphChild[] {
       strike: mark("strike") ? true : undefined,
       underline: mark("underline") || link ? {} : undefined,
       color: link ? "1D5C49" : undefined,
+      font: fontByName(look?.font)?.name,
+      size: look?.size ? look.size * 2 : undefined,
       ...(mark("code") ? { font: "Consolas", shading: { type: ShadingType.CLEAR, fill: "EEF2F0" } } : {}),
     });
     return link ? new ExternalHyperlink({ link: String(link.attrs?.href), children: [run] }) : run;

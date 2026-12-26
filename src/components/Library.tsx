@@ -75,13 +75,13 @@ export function Library({ user, users, documents }: { user: User; users: User[];
               <Plus size={17} />{busy === "create" ? "Creating…" : "New document"}
             </button>
           </div>
-          <p className="muted small">Import turns a .txt or .md file, up to 500 KB, into a new document.</p>
+          <p className="muted small">Import a .docx or .pdf file (up to 4 MB), or .md or .txt (up to 500 KB), as a new document.</p>
           <input
             ref={picker}
             type="file"
-            accept=".txt,.md"
+            accept=".docx,.pdf,.md,.txt"
             hidden
-            aria-label="Import a .txt or .md file"
+            aria-label="Import a file"
             onChange={(event) => {
               const file = event.target.files?.[0];
               event.target.value = ""; // so the same file can be chosen again

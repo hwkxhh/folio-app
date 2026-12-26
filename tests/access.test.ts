@@ -64,3 +64,47 @@ describe("document access", () => {
     await expect(docs.getDocument(db, "ben", id)).rejects.toMatchObject({ status: 404 });
   });
 });
+
+describe("link access", () => {
+  const status = (attempt: Promise<unknown>) => attempt.then(() => 200, (error) => error.status);
+
+  it("follows the owner's choice for visitors and signed-in people", async () => {
+    const doc = (await docs.createDocument(db, "asha", { content: text("open") })).id;
+    const access = async () => ({
+      visitor: (await docs.getDocument(db, null, doc).catch(() => null))?.role,
+      signedIn: (await docs.getDocument(db, "ben", doc).catch(() => null))?.role,
+    });
+
+    expect(await access()).toEqual({ visitor: undefined, signedIn: undefined });
+    await docs.setLinkRole(db, "asha", doc, "viewer");
+    expect(await access()).toEqual({ visitor: "viewer", signedIn: "viewer" });
+    expect(await status(docs.saveContent(db, "ben", doc, text("x"), 1))).toBe(403);
+    await docs.setLinkRole(db, "asha", doc, "editor");
+    expect(await access()).toEqual({ visitor: "viewer", signedIn: "editor" });
+    expect(await status(docs.saveContent(db, "ben", doc, text("x"), 1))).toBe(200);
+    // The link never lets anyone manage the document.
+    expect(await status(docs.setLinkRole(db, "ben", doc, "none"))).toBe(403);
+    expect(await status(docs.deleteDocument(db, "ben", doc))).toBe(403);
+    expect((await docs.listDocuments(db, "ben")).map((d) => d.id)).not.toContain(doc);
+
+    await docs.setLinkRole(db, "asha", doc, "none");
+    expect(await access()).toEqual({ visitor: undefined, signedIn: undefined });
+  });
+
+  it("doesn't reduce what someone was given by name", async () => {
+    const doc = (await docs.createDocument(db, "asha")).id;
+    await docs.shareDocument(db, "asha", doc, "ben", "editor");
+    await docs.setLinkRole(db, "asha", doc, "viewer");
+    expect((await docs.getDocument(db, "ben", doc)).role).toBe("editor");
+  });
+
+  it("shows who else is here only to people with access", async () => {
+    const doc = (await docs.createDocument(db, "asha")).id;
+    expect(await status(docs.checkIn(db, "ben", doc))).toBe(404);
+    await docs.shareDocument(db, "asha", doc, "ben", "viewer");
+    await docs.checkIn(db, "ben", doc);
+    expect(await docs.checkIn(db, "asha", doc)).toMatchObject({ people: [{ id: "ben" }], version: 1 });
+    await db.query("UPDATE presence SET seen_at = now() - interval '1 minute' WHERE document_id = $1", [doc]);
+    expect((await docs.checkIn(db, "asha", doc)).people).toEqual([]);
+  });
+});

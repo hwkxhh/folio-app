@@ -5,7 +5,7 @@ import type { User } from "@/lib/types";
 import { Avatar } from "./Avatar";
 import { messageOf, send } from "./request";
 
-export function SignIn({ users }: { users: User[] }) {
+export function SignIn({ users, next }: { users: User[]; next: string }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
 
@@ -14,7 +14,7 @@ export function SignIn({ users }: { users: User[] }) {
     setError("");
     try {
       await send("/api/session", "POST", { userId });
-      location.assign("/"); // a full load, so nothing from the previous account stays in memory
+      location.assign(next); // a full load, so nothing from the previous account stays in memory
     } catch (cause) {
       setError(messageOf(cause));
       setBusy(null);
