@@ -1,0 +1,52 @@
+# Folio
+
+A small collaborative document editor: write formatted documents, import text files, and control who can read or edit.
+
+- **Live site:** TODO add link
+- **Demo accounts:** Asha, Ben and Chloe. There is no password; choose one on the sign-in page and switch from the round menu at the top right.
+
+## Run it locally
+
+You need Node.js 20.9 or newer. No database or API key is required.
+
+```bash
+npm install
+npm run dev
+```
+
+Open http://localhost:3000. Documents are stored in an embedded Postgres in `.data/`. Delete that folder to start again.
+
+| Command | What it does |
+|---|---|
+| `npm test` | Unit and database tests |
+| `npm run typecheck` | TypeScript check |
+| `npm run smoke -- <url>` | Checks sign-in, saving, sharing and import on a running copy |
+
+## Try sharing in two minutes
+
+1. Sign in as **Asha** and open "Launch plan".
+2. Switch to **Chloe**. The document is under "Shared with you", and she can only read it.
+3. Open it as **Ben** in a private window and as Asha in a normal one. Edit as Ben, then as Asha without refreshing. Asha is warned instead of overwriting Ben's work.
+
+## Supported files
+
+Import accepts **.txt** and **.md** files in UTF-8, up to 500 KB. Each becomes a new document. Markdown tables become plain lines, images become their description, and HTML stays as visible text.
+
+## Ask this document (optional)
+
+Copy `.env.example` to `.env.local` and set `AI_PROVIDER`:
+
+- `opencode` uses the [opencode](https://opencode.ai) command-line tool on your computer. Local only.
+- `http` uses any OpenAI-compatible API through `AI_BASE_URL`, `AI_API_KEY` and `AI_MODEL`.
+- `off` or empty hides the feature. Everything else still works.
+
+Document text is sent to the chosen AI model, and the panel names that model.
+
+## Deploy (Vercel and Neon)
+
+1. Create a Neon project and copy its pooled connection string.
+2. Import the repository in Vercel.
+3. Set `DATABASE_URL` and `SESSION_SECRET` (a long random string), plus the AI settings if wanted.
+4. Deploy, then run `npm run smoke -- https://your-site.vercel.app`.
+
+Tables and demo accounts are created on the first request.

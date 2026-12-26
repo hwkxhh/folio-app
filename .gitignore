@@ -1,0 +1,11 @@
+node_modules/
+.next/
+.data/
+.env
+.env.local
+.vercel/
+next-env.d.ts
+*.tsbuildinfo
+
+# Local copy for the submission
+folio-source.zip
