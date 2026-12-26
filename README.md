@@ -30,7 +30,7 @@ Open http://localhost:3000. Documents are stored in an embedded Postgres in `.da
 
 ## Supported files
 
-Import accepts **.txt** and **.md** files in UTF-8, up to 500 KB. Each becomes a new document. Markdown tables become plain lines, images become their description, and HTML stays as visible text.
+Import accepts **.txt** and **.md** files in UTF-8, up to 500 KB. Each becomes a new document. Headings, lists, links and tables are kept, images become their description, and HTML stays as visible text.
 
 ## Ask this document (optional)
 

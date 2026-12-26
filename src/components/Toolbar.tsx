@@ -1,7 +1,7 @@
 "use client";
 
 import { useEditorState, type Editor } from "@tiptap/react";
-import { Bold, Italic, List, ListOrdered, Quote, Redo2, Strikethrough, Underline, Undo2 } from "lucide-react";
+import { Bold, Italic, List, ListOrdered, Quote, Redo2, Strikethrough, Table, Underline, Undo2 } from "lucide-react";
 
 export function Toolbar({ editor }: { editor: Editor }) {
   const active = useEditorState({
@@ -15,6 +15,7 @@ export function Toolbar({ editor }: { editor: Editor }) {
       bullet: editor.isActive("bulletList"),
       ordered: editor.isActive("orderedList"),
       quote: editor.isActive("blockquote"),
+      table: editor.isActive("table"),
       undo: editor.can().undo(),
       redo: editor.can().redo(),
     }),
@@ -33,6 +34,12 @@ export function Toolbar({ editor }: { editor: Editor }) {
       onClick={run}
     >
       <Icon size={18} />
+    </button>
+  );
+
+  const textButton = (label: string, run: () => void) => (
+    <button type="button" className="tool text" onMouseDown={(event) => event.preventDefault()} onClick={run}>
+      {label}
     </button>
   );
 
@@ -64,6 +71,17 @@ export function Toolbar({ editor }: { editor: Editor }) {
       {button("Bulleted list", List, () => chain().toggleBulletList().run(), active.bullet)}
       {button("Numbered list", ListOrdered, () => chain().toggleOrderedList().run(), active.ordered)}
       {button("Quote", Quote, () => chain().toggleBlockquote().run(), active.quote)}
+      {button("Insert table", Table, () => chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(), undefined, active.table)}
+      {active.table && (
+        <>
+          <span className="tool-gap" />
+          {textButton("Add row", () => chain().addRowAfter().run())}
+          {textButton("Add column", () => chain().addColumnAfter().run())}
+          {textButton("Delete row", () => chain().deleteRow().run())}
+          {textButton("Delete column", () => chain().deleteColumn().run())}
+          {textButton("Delete table", () => chain().deleteTable().run())}
+        </>
+      )}
     </div>
   );
 }

@@ -52,10 +52,8 @@ function blocks(tokens: Token[]): JSONContent[] {
       }
       case "list":
         return [list(token as Tokens.List)];
-      case "table": // Not supported by the editor: keep the text, one row per line.
-        return [(token as Tokens.Table).header, ...(token as Tokens.Table).rows].map((row) =>
-          paragraph(withBreaks(row.map((cell) => cell.text).join(" | "), [])),
-        );
+      case "table":
+        return [table(token as Tokens.Table)];
       default: {
         const tokens = "tokens" in token ? token.tokens : undefined;
         const content = tokens ? inline(tokens) : withBreaks(token.raw.trim(), []);
@@ -63,6 +61,14 @@ function blocks(tokens: Token[]): JSONContent[] {
       }
     }
   });
+}
+
+function table(token: Tokens.Table): JSONContent {
+  const row = (cells: Tokens.TableCell[], type: "tableHeader" | "tableCell"): JSONContent => ({
+    type: "tableRow",
+    content: cells.map((cell) => ({ type, content: [paragraph(inline(cell.tokens))] })),
+  });
+  return { type: "table", content: [row(token.header, "tableHeader"), ...token.rows.map((cells) => row(cells, "tableCell"))] };
 }
 
 function list(token: Tokens.List): JSONContent {

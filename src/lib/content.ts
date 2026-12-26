@@ -1,4 +1,5 @@
 import { getSchema, type JSONContent } from "@tiptap/core";
+import { TableKit } from "@tiptap/extension-table";
 import StarterKit from "@tiptap/starter-kit";
 import { AppError } from "./errors";
 
@@ -15,6 +16,7 @@ export const extensions = [
     heading: { levels: [1, 2, 3] },
     link: { openOnClick: false, isAllowedUri: (url) => isSafeLink(url) },
   }),
+  TableKit.configure({ table: { resizable: false, renderWrapper: true } }),
 ];
 
 const schema = getSchema(extensions);
@@ -50,8 +52,19 @@ export function parseTitle(input: unknown): string {
   return title;
 }
 
-/** Plain text for the AI: one line per block. */
+/** Plain text for the AI: one line per block, and one line per table row so its cells stay together. */
 export function toPlainText(content: JSONContent): string {
-  const node = schema.nodeFromJSON(content);
-  return node.textBetween(0, node.content.size, "\n", " ").replace(/\n{2,}/g, "\n").trim();
+  const lines: string[] = [];
+  schema.nodeFromJSON(content).descendants((node) => {
+    if (node.type.name === "tableRow") {
+      const cells: string[] = [];
+      node.forEach((cell) => cells.push(cell.textBetween(0, cell.content.size, " ", " ").trim()));
+      lines.push(cells.join(" | "));
+      return false;
+    }
+    if (!node.isTextblock) return true;
+    lines.push(node.textBetween(0, node.content.size, "\n", " "));
+    return false;
+  });
+  return lines.filter((line) => line.trim()).join("\n").trim();
 }

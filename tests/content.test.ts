@@ -18,6 +18,15 @@ describe("importing files", () => {
     expect(JSON.stringify(content)).not.toContain('"link"');
   });
 
+  it("keeps tables, with bold cells and empty cells", () => {
+    const { content } = importFile("budget.md", file("| Line | Amount | Note |\n|---|---|---|\n| Travel | 480 | Visits |\n| **Total** | **4,800,000** | |\n"));
+    const rows = content.content?.[0].content ?? [];
+    expect(content.content?.[0].type).toBe("table");
+    expect(rows.map((row) => row.content?.length)).toEqual([3, 3, 3]);
+    expect(rows[2].content?.[1].content?.[0].content).toMatchObject([{ text: "4,800,000", marks: [{ type: "bold" }] }]);
+    expect(toPlainText(content)).toBe("Line | Amount | Note\nTravel | 480 | Visits\nTotal | 4,800,000 |");
+  });
+
   it("accepts awkward Markdown", () => {
     const source = "- # heading item\n-\n- [ ] task\n\n> \n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n***both `code`***\n\n![alt](x.png)\n\n```\n```\n\n#\n";
     expect(() => importFile("x.md", file(source))).not.toThrow();

@@ -16,7 +16,7 @@
 ## Working
 
 - Create, rename, edit, autosave, reopen and delete documents
-- Bold, italic, underline, strikethrough, three heading sizes, lists and quotes
+- Bold, italic, underline, strikethrough, three heading sizes, lists, quotes and tables
 - Import .txt and .md files as new documents
 - Owner, editor and viewer roles, checked on the server
 - A warning instead of an overwrite when two people edit

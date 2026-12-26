@@ -9,9 +9,10 @@ if errorlevel 1 (
   exit /b 1
 )
 
-rem npm writes this file only when an install has finished.
-if not exist "node_modules\.package-lock.json" (
-  echo Installing packages. This happens only the first time...
+rem Install when package-lock.json differs from the one last installed.
+fc /b package-lock.json node_modules\.folio-installed >nul 2>nul
+if errorlevel 1 (
+  echo Installing packages. This happens only when they change...
   call npm install
   if errorlevel 1 (
     echo.
@@ -19,6 +20,7 @@ if not exist "node_modules\.package-lock.json" (
     pause
     exit /b 1
   )
+  copy /y package-lock.json node_modules\.folio-installed >nul
 )
 
 echo Starting Folio. Your browser will open in a few seconds.

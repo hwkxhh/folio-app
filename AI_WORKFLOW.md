@@ -19,11 +19,11 @@
 - The production build failed on AI-written route types that the tests had not caught, and this was fixed.
 - Live collaboration, comments and version history were rejected to protect the core.
 - An AI that edits documents was rejected, because imported text could then control it.
-- TODO: add one or two things you changed yourself after using the app.
+- Testing by hand with a real grant budget showed that the AI-written import flattened tables and left `**` around bold cells. The importer now creates real tables, with a test for this case.
 
 ## How it was checked
 
-- 22 automated tests, mostly on permissions, stale saves, imports and AI limits
+- 23 automated tests, mostly on permissions, stale saves, imports and AI limits
 - A smoke test over HTTP that also runs against the live site
 - An automated browser run of the main flow, with a stand-in for the AI model
 - TODO: what you tested by hand, including the real AI model, and what you found
